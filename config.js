@@ -9,11 +9,8 @@ window.SEOJAE_CONF = {
   // 접근을 허용하는 구글 계정. 이 목록에 없는 계정은 로그인해도 서재가 열리지 않는다.
   ALLOWED_EMAILS: ['dlglehdwn@gmail.com'],
 
-  SCOPES: [
-    'openid',
-    'email',
-    'https://www.googleapis.com/auth/drive.readonly'
-  ].join(' '),
+  // 드라이브 읽기 하나만 요청한다(로그인 계정 확인도 드라이브 about API로 한다)
+  SCOPES: 'https://www.googleapis.com/auth/drive.readonly',
 
   // 드라이브에서 이름으로 찾을 파일 (ID를 코드에 적지 않는다)
   FILES: {

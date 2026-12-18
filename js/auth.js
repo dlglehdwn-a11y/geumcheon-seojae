@@ -59,16 +59,19 @@
     return false;
   }
 
+  // 계정을 확인하지 못했을 때는 막지 않는다(자료 접근은 드라이브 권한이 결정한다)
   function allowed(email) {
+    if (!email) return true;
     var list = (CONF.ALLOWED_EMAILS || []).map(function (x) { return String(x).toLowerCase(); });
-    return !list.length || list.indexOf(String(email || '').toLowerCase()) >= 0;
+    return !list.length || list.indexOf(String(email).toLowerCase()) >= 0;
   }
 
+  // 로그인한 계정 확인 — 드라이브 about API(같은 드라이브 스코프)로 이메일을 읽는다
   function fetchEmail(at) {
-    return fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    return fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
       headers: { Authorization: 'Bearer ' + at }
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      return (j && j.email) || '';
+      return (j && j.user && j.user.emailAddress) || '';
     }).catch(function () { return ''; });
   }
 
