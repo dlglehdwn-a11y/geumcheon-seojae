@@ -46,6 +46,7 @@
     if(layer === 'toc') $('#tocBack').hidden = true;
     else if(layer === 'find') $('#rdFind').hidden = true;
     else if(layer === 'reader'){ $('#tocBack').hidden = true; $('#rdFind').hidden = true; $('#reader').hidden = true; }
+    else if(layer === 'srcpdf') hideSrcModal();
     else if(layer === 'viewer') $('#viewer').hidden = true;
     else if(layer === 'tab') showTab('lib', true);
   }
@@ -193,16 +194,17 @@
   }
 
   // ── 리더 ──
-  var R = { id:'', idx:0, total:0, pages:{}, nums:[], title:'', fontSize: LS.get('font', 17), loading:false };
+  var R = { id:'', idx:0, total:0, pages:{}, nums:[], title:'', pdfId:'', fontSize: LS.get('font', 17), loading:false };
   function openBook(id, startIdx){
-    R.id = id; R.idx = startIdx || 0; R.pages = {}; R.nums = []; R.total = 0;
+    if(!$('#srcModal').hidden) navClose('srcpdf');
+    R.id = id; R.idx = startIdx || 0; R.pages = {}; R.nums = []; R.total = 0; R.pdfId = '';
     closeToc();
     $('#reader').hidden = false;
     navPush('reader');
     $('#rdTitle').textContent = '여는 중…'; $('#rdSub').textContent='';
     $('#rdBody').innerHTML = '<div class="ld" style="text-align:center;padding:40px 0;color:var(--ink3)">책을 불러오는 중…</div>';
     call('bookOpen', [id]).then(function(r){
-      R.title = r.title; R.total = r.total;
+      R.title = r.title; R.total = r.total; R.pdfId = r.pdfId || '';
       r.pages.forEach(function(p,i){ R.pages[i] = p; });
       $('#rdTitle').textContent = r.title;
       $('#rdSub').textContent = r.total + '쪽';
@@ -218,7 +220,8 @@
   function renderPage(){
     var p = R.pages[R.idx];
     if(!p){ ensure(R.idx); $('#rdBody').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)">쪽을 불러오는 중…</div>'; return; }
-    $('#rdBody').innerHTML = '<div class="pnum">p.'+p[0]+'</div><div class="ptext" style="font-size:'+R.fontSize+'px">'+fmtPage(p[1])+'</div>';
+    $('#rdBody').innerHTML = '<div class="pnum"><span>p.'+p[0]+'</span><button type="button" class="src-link" id="rdSrcLink">📄 이 쪽 원본 보기</button></div><div class="ptext" style="font-size:'+R.fontSize+'px">'+fmtPage(p[1])+'</div>';
+    var sl = $('#rdSrcLink'); if(sl) sl.onclick = function(){ openSource(); };
     $('#rdBody').scrollTop = 0;
     var chips = '';
     for(var i=R.idx-2; i<=R.idx+2; i++){
@@ -310,6 +313,260 @@
   $('#rdTocBtn').onclick = function(){ if($('#tocBack').hidden) openToc(); else closeToc(); };
   $('#tocClose').onclick = closeToc;
   $('#tocBack').onclick = function(e){ if(e && e.target === this) closeToc(); };
+  // ══════════ 원본 PDF 뷰어 — 이 쪽 원본 이미지로 보기 ══════════
+  // 책 텍스트의 쪽(p.N)은 원본 PDF의 물리 쪽 N과 같다(추출기가 PDF를 1쪽부터 순서대로 읽었다).
+  // 200~400MB짜리 PDF를 통째로 받지 않고, PDF.js가 필요한 바이트 구간만
+  // 드라이브 API의 Range 요청(부분 다운로드)으로 읽어 canvas에 그린다.
+  var SRC = { openId:0, renderId:0, pdfId:'', size:0, page:1, numPages:0, doc:null,
+              loadTask:null, transport:null, renderTask:null, zoom:1, title:'', lastW:0, rzT:0 };
+  var pdfjsLoad = null;
+
+  function ensurePdfJs(){
+    if(window.pdfjsLib) return Promise.resolve();
+    if(pdfjsLoad) return pdfjsLoad;
+    pdfjsLoad = new Promise(function(res, rej){
+      var s = document.createElement('script');
+      s.src = './vendor/pdfjs/pdf.min.js';
+      s.onload = function(){
+        if(!window.pdfjsLib){ pdfjsLoad = null; rej(new Error('PDF 엔진을 불러오지 못했습니다')); return; }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdfjs/pdf.worker.min.js', document.baseURI).href;
+        res();
+      };
+      s.onerror = function(){ pdfjsLoad = null; rej(new Error('PDF 엔진을 불러오지 못했습니다')); };
+      document.head.appendChild(s);
+    });
+    return pdfjsLoad;
+  }
+
+  function makePdfTransport(pdfId, size, onErr){
+    class DriveRangeTransport extends window.pdfjsLib.PDFDataRangeTransport {
+      constructor(){
+        super(size, null, false, null);
+        this._aborted = false;
+      }
+      requestDataRange(begin, end){
+        if(this._aborted) return;
+        var self = this;
+        var last = Math.min(size - 1, end - 1);
+        if(last < begin){ self.onDataRange(begin, new Uint8Array(0)); return; }
+        S.Data.pdfRange(pdfId, begin, last).then(function(u8){
+          if(self._aborted) return;
+          self.onDataRange(begin, u8);
+        }).catch(function(err){
+          if(self._aborted) return;
+          if(onErr) onErr(err);
+        });
+      }
+      abort(){ this._aborted = true; }
+    }
+    return new DriveRangeTransport();
+  }
+
+  function srcMsg(kind, text, extraHtml){
+    var el = $('#srcMsg');
+    if(kind === 'none'){ el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    if(kind === 'loading') el.innerHTML = '<div class="spin"></div>' + esc(text || '불러오는 중…');
+    else if(kind === 'fallback') el.innerHTML = text + (extraHtml || '');
+    else el.innerHTML = esc(text || '');
+  }
+
+  function updateSrcUi(){
+    var has = !!SRC.doc && SRC.numPages > 0;
+    var inp = $('#srcPageInput');
+    if(document.activeElement !== inp) inp.value = SRC.page || '';
+    if(has) inp.max = SRC.numPages;
+    $('#srcPageTotal').textContent = has ? SRC.numPages : '—';
+    $('#srcPrev').disabled = !has || SRC.page <= 1;
+    $('#srcNext').disabled = !has || SRC.page >= SRC.numPages;
+    $('#srcZoom').textContent = SRC.zoom + '×';
+    var dl = $('#srcDrive');
+    dl.href = SRC.pdfId ? ('https://drive.google.com/file/d/' + encodeURIComponent(SRC.pdfId) + '/view') : '#';
+    if(!SRC.pdfId) dl.style.display = 'none'; else dl.style.display = '';
+  }
+
+  function srcFallback(msg){
+    SRC.openId++; SRC.renderId++;
+    try { if(SRC.renderTask) SRC.renderTask.cancel(); } catch(e){}
+    SRC.renderTask = null;
+    try { if(SRC.loadTask) SRC.loadTask.destroy(); } catch(e){}
+    SRC.loadTask = null; SRC.doc = null; SRC.transport = null;
+    $('#srcCanvas').style.display = 'none';
+    $('#srcPageTotal').textContent = '—';
+    $('#srcPrev').disabled = true; $('#srcNext').disabled = true;
+    $('#srcSub').textContent = '원본을 앱 안에서 바로 띄우지 못했습니다';
+    var link = SRC.pdfId ? ('https://drive.google.com/file/d/' + encodeURIComponent(SRC.pdfId) + '/view') : '';
+    var extra = '';
+    if(link){
+      extra = '<br><a class="fallback-btn" target="_blank" rel="noopener" href="' + esc(link) + '">Google 드라이브에서 원본 열기 ↗</a>' +
+              '<p class="src-note">드라이브에서 열린 뒤 책 쪽 번호(p.' + SRC.page + ')로 옮겨 보세요.</p>';
+    }
+    srcMsg('fallback', '<b>원본 PDF를 바로 띄우지 못했습니다.</b>' + (msg ? '<br>' + esc(msg) : ''), extra);
+  }
+
+  function hideSrcModal(){
+    SRC.openId++; SRC.renderId++;
+    try { if(SRC.renderTask) SRC.renderTask.cancel(); } catch(e){}
+    SRC.renderTask = null;
+    try { if(SRC.loadTask) SRC.loadTask.destroy(); } catch(e){}
+    SRC.loadTask = null; SRC.doc = null; SRC.transport = null; SRC.numPages = 0;
+    var cv = $('#srcCanvas');
+    if(cv){ cv.width = 0; cv.height = 0; cv.style.display = 'none'; cv.style.width = ''; }
+    var el = $('#srcMsg'); if(el){ el.hidden = true; el.innerHTML = ''; }
+    $('#srcModal').hidden = true;
+  }
+
+  function openSource(pageNo){
+    if(!R.id || !$('#srcModal').hidden) return;
+    var cur = R.pages[R.idx];
+    var want = Math.max(1, pageNo || (cur ? cur[0] : (R.idx + 1)) || 1);
+    SRC.pdfId = R.pdfId || '';
+    SRC.title = R.title || '책';
+    SRC.page = want; SRC.numPages = 0; SRC.zoom = 1; SRC.size = 0;
+    SRC.doc = null; SRC.loadTask = null; SRC.transport = null; SRC.renderTask = null; SRC.lastW = 0;
+    var oid = ++SRC.openId; SRC.renderId++;
+    $('#srcModal').hidden = false;
+    navPush('srcpdf');
+    $('#srcTitle').textContent = SRC.title + ' · 원본';
+    $('#srcSub').textContent = '원본 PDF 여는 중…';
+    var inp = $('#srcPageInput'); inp.value = want; inp.max = '';
+    $('#srcPageTotal').textContent = '—';
+    var cv = $('#srcCanvas'); cv.style.display = 'none'; cv.style.width = '';
+    updateSrcUi();
+    srcMsg('loading', '원본 PDF를 여는 중…');
+    var idp = SRC.pdfId ? Promise.resolve(SRC.pdfId) : S.Data.findId(SRC.title + '.pdf');
+    idp.then(function(pid){
+      if(oid !== SRC.openId) return null;
+      SRC.pdfId = pid; updateSrcUi();
+      return Promise.all([ensurePdfJs(), S.Data.pdfInfo(pid), S.Data.pdfRange(pid, 0, 0)]).then(function(a){
+        if(oid !== SRC.openId) return null;
+        SRC.size = parseInt((a[1] && a[1].size) || '0', 10);
+        if(!SRC.size) throw new Error('원본 PDF 크기를 확인하지 못했습니다');
+        return srcLoadDoc(pid, SRC.size, oid);
+      });
+    }).catch(function(e){
+      if(oid !== SRC.openId) return;
+      if(e && e.code === 'AUTH') return;
+      if(e && e.code === 'NORANGE') return srcFallback('이 환경의 드라이브 응답이 부분 읽기(Range)를 허용하지 않습니다.');
+      srcFallback(e && e.message ? e.message : String(e || '알 수 없는 오류'));
+    });
+  }
+
+  function srcLoadDoc(pdfId, size, oid){
+    var transport = makePdfTransport(pdfId, size, function(err){
+      if(oid !== SRC.openId) return;
+      if(err && err.code === 'AUTH') return;
+      srcFallback(err && err.message ? err.message : '원본을 읽지 못했습니다');
+    });
+    SRC.transport = transport;
+    var task = window.pdfjsLib.getDocument({
+      range: transport,
+      disableRange: false,
+      disableStream: true,
+      disableAutoFetch: true,
+      rangeChunkSize: 131072,
+      cMapUrl: new URL('./vendor/pdfjs/cmaps/', document.baseURI).href,
+      cMapPacked: true,
+      standardFontDataUrl: new URL('./vendor/pdfjs/standard_fonts/', document.baseURI).href
+    });
+    SRC.loadTask = task;
+    return task.promise.then(function(doc){
+      if(oid !== SRC.openId) return;
+      SRC.doc = doc;
+      SRC.numPages = doc.numPages || 0;
+      SRC.page = Math.min(Math.max(1, SRC.page), SRC.numPages || 1);
+      updateSrcUi();
+      renderSrcPage(SRC.page);
+    });
+  }
+
+  function renderSrcPage(n){
+    if(!SRC.doc) return;
+    n = Math.min(Math.max(1, n | 0), SRC.numPages || 1);
+    SRC.page = n;
+    updateSrcUi();
+    $('#srcSub').textContent = 'p.' + n + ' / ' + SRC.numPages + ' · 그리는 중…';
+    var rid = ++SRC.renderId;
+    if(SRC.renderTask){ try{ SRC.renderTask.cancel(); }catch(e){} SRC.renderTask = null; }
+    SRC.doc.getPage(n).then(function(pg){
+      if(rid !== SRC.renderId) return;
+      var stage = $('#srcStage');
+      var w = stage.clientWidth || $('#srcBody').clientWidth || document.documentElement.clientWidth || 360;
+      SRC.lastW = w;
+      var dpr = Math.min(3, window.devicePixelRatio || 1);
+      var base = pg.getViewport({ scale: 1 });
+      var target = Math.min(2200, Math.max(1200, Math.round(w * dpr * Math.max(1, SRC.zoom) * 1.25)));
+      var vp = pg.getViewport({ scale: target / base.width });
+      var canvas = $('#srcCanvas');
+      canvas.width = Math.max(1, Math.floor(vp.width));
+      canvas.height = Math.max(1, Math.floor(vp.height));
+      canvas.style.width = (SRC.zoom * 100) + '%';
+      canvas.style.display = 'block';
+      var ctx = canvas.getContext('2d', { alpha: false });
+      if(ctx){ ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      var rt = pg.render({ canvasContext: ctx, viewport: vp });
+      SRC.renderTask = rt;
+      rt.promise.then(function(){
+        if(rid !== SRC.renderId) return;
+        SRC.renderTask = null;
+        srcMsg('none');
+        $('#srcBody').scrollTop = 0;
+        $('#srcSub').textContent = 'p.' + n + ' / ' + SRC.numPages;
+      }).catch(function(err){
+        if(err && err.name === 'RenderingCancelledException') return;
+        if(rid !== SRC.renderId) return;
+        srcFallback(err && err.message ? err.message : '쪽을 그리지 못했습니다');
+      });
+    }).catch(function(err){
+      if(rid !== SRC.renderId) return;
+      srcFallback(err && err.message ? err.message : '쪽을 불러오지 못했습니다');
+    });
+  }
+
+  function srcStep(d){
+    if(!SRC.doc) return;
+    var n = SRC.page + d;
+    if(n < 1 || n > SRC.numPages) return;
+    renderSrcPage(n);
+  }
+
+  function srcCycleZoom(){
+    SRC.zoom = SRC.zoom === 1 ? 1.5 : (SRC.zoom === 1.5 ? 2 : 1);
+    updateSrcUi();
+    if(SRC.doc) renderSrcPage(SRC.page);
+  }
+
+  $('#rdSrcBtn').onclick = function(){ openSource(); };
+  $('#srcClose').onclick = function(){ navClose('srcpdf'); };
+  $('#srcPrev').onclick = function(){ srcStep(-1); };
+  $('#srcNext').onclick = function(){ srcStep(1); };
+  $('#srcZoom').onclick = srcCycleZoom;
+  $('#srcPageInput').addEventListener('change', function(){
+    var v = parseInt(this.value, 10);
+    if(!v || !SRC.doc){ this.value = SRC.page || ''; return; }
+    renderSrcPage(v);
+  });
+  $('#srcPageInput').addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); this.blur(); }
+  });
+  document.addEventListener('keydown', function(e){
+    if($('#srcModal').hidden) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if(tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if(e.key === 'ArrowLeft'){ srcStep(-1); e.preventDefault(); }
+    else if(e.key === 'ArrowRight'){ srcStep(1); e.preventDefault(); }
+    else if(e.key === 'Escape'){ navClose('srcpdf'); }
+  });
+  window.addEventListener('resize', function(){
+    if($('#srcModal').hidden || !SRC.doc) return;
+    clearTimeout(SRC.rzT);
+    SRC.rzT = setTimeout(function(){
+      if($('#srcModal').hidden || !SRC.doc) return;
+      var w = $('#srcStage').clientWidth || 0;
+      if(Math.abs(w - SRC.lastW) > 24) renderSrcPage(SRC.page);
+    }, 260);
+  });
+
   $('#rdFindGo').onclick = function(){
     var q = $('#rdFindQ').value.trim();
     if(!q) return;
@@ -675,6 +932,10 @@
   window.__seojae = { md: mdToHtml, open: openBook, songs: loadSongs, song: openSong, tab: showTab,
                       toc: openToc, tocClose: closeToc, tocJump: tocJump, goto: gotoIdx,
                       find: function(){ $('#rdFindBtn').onclick(); },
+                      source: openSource, srcStep: srcStep, srcZoom: srcCycleZoom, srcClose: hideSrcModal,
+                      srcState: function(){ return { open: !$('#srcModal').hidden, page: SRC.page, numPages: SRC.numPages,
+                        zoom: SRC.zoom, hasDoc: !!SRC.doc, pdfId: SRC.pdfId, size: SRC.size,
+                        msg: $('#srcMsg') ? ($('#srcMsg').hidden ? '' : $('#srcMsg').textContent.slice(0,120)) : '' }; },
                       nav: function(){ return { mode: NAV.mode, stack: NAV.stack.slice() }; },
                       state: function(){ return { books: B.all.length, songs: S.all.length, ready: B.ready }; } };
 
@@ -704,6 +965,6 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-18.2';
+  window.__APP_BUILD = '2026-12-18.3';
   SEOJAE.Auth.init(startApp);
 })();

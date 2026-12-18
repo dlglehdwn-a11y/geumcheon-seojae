@@ -163,6 +163,39 @@
 
   function slim(p) { return [p.n, p.t.length > 9000 ? p.t.slice(0, 9000) : p.t]; }
 
+  // ── 원본 PDF (쪽 단위 부분 읽기) ─────────────────────────────
+  // 사역서재_목록.json 의 각 책 x 필드(= 원본 PDF 파일 ID)를 쓴다.
+  // 큰 PDF(200~400MB)를 통째로 받지 않고, 필요한 바이트 구간만 Range 요청으로 읽는다.
+  function pdfInfo(id) {
+    return drive('/files/' + encodeURIComponent(id), { fields: 'id,name,size,mimeType', supportsAllDrives: true })
+      .then(function (r) { return r.json(); });
+  }
+
+  function pdfRange(id, start, end) {          // [start, end] 포함 (byte)
+    var url = API_ROOT + '/files/' + encodeURIComponent(id) + '?alt=media&supportsAllDrives=true';
+    var doFetch = function () {
+      return fetch(url, {
+        headers: { Authorization: 'Bearer ' + S.Auth.token(), Range: 'bytes=' + start + '-' + end }
+      });
+    };
+    return doFetch().then(function (r) {
+      if (r.status === 401) return S.Auth.refresh().then(doFetch);
+      return r;
+    }).then(function (r) {
+      if (r.status === 206) return r.arrayBuffer().then(function (b) { return new Uint8Array(b); });
+      if (r.status === 200) {                  // 서버가 Range를 무시하고 전체를 보내려는 경우 — 바로 끊는다
+        try { if (r.body && r.body.cancel) r.body.cancel(); } catch (e) {}
+        var e1 = new Error('부분 읽기(Range)가 지원되지 않습니다'); e1.code = 'NORANGE'; throw e1;
+      }
+      if (r.status === 416) { var e2 = new Error('쪽 범위를 넘었습니다'); e2.code = 'RANGE416'; throw e2; }
+      return r.text().then(function (t) {
+        var msg = '드라이브 응답 ' + r.status;
+        try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ' — ' + j.error.message; } catch (e) {}
+        var e3 = new Error(msg); e3.code = 'HTTP' + r.status; throw e3;
+      });
+    });
+  }
+
   // ── 악보 그림 ──────────────────────────────────────────────
   function score(id) {
     if (SCOREMAP[id]) return Promise.resolve({ url: SCOREMAP[id] });
@@ -204,7 +237,8 @@
         var pg = a[0], meta = a[1];
         return {
           id: id, total: pg.length, last: pg.length ? pg[pg.length - 1].n : 0,
-          title: meta ? meta.t : '', pages: pg.slice(0, 30).map(slim)
+          title: meta ? meta.t : '', pdfId: (meta && meta.x) || '',
+          pages: pg.slice(0, 30).map(slim)
         };
       });
     },
@@ -281,6 +315,8 @@
     },
 
     score: score,
+    pdfInfo: pdfInfo,
+    pdfRange: pdfRange,
 
     aiRun: function (kind, passage) { return S.AI.run(kind, passage); },
     aiFollow: function (passage, q, prev) { return S.AI.follow(passage, q, prev); }
@@ -289,6 +325,7 @@
   S.API = API;
   S.Data = {
     books: books, songs: songs, bookPages: bookPages, bookMeta: bookMeta,
-    checklist: checklistText, appSettings: appSettings, findId: findId, getText: getText
+    checklist: checklistText, appSettings: appSettings, findId: findId, getText: getText,
+    pdfInfo: pdfInfo, pdfRange: pdfRange
   };
 })();
