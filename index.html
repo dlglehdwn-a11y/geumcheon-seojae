@@ -165,8 +165,13 @@
   .rd-tools .tot{font-size:12px;color:var(--ink3);white-space:nowrap}
   .rd-body{flex:1;overflow-y:auto;padding:16px 18px 40px;-webkit-overflow-scrolling:touch}
   .rd-body .pnum{font-size:11px;color:var(--ink3);letter-spacing:.5px;margin-bottom:8px}
-  .rd-body .ptext{font-family:"Noto Serif KR",Hahmlet,"Nanum Myeongjo",serif;font-size:17px;line-height:1.95;
-    white-space:pre-wrap;word-break:break-word;color:var(--ink);max-width:44em;margin:0 auto}
+  .rd-body .ptext{font-family:"Noto Serif KR","Noto Serif","Noto Serif Hebrew",Hahmlet,"Nanum Myeongjo",serif;font-size:17px;line-height:1.95;
+    white-space:pre-wrap;text-align:left;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.01em;color:var(--ink);max-width:44em;margin:0 auto}
+  /* 헬라어·히브리어 원어 구간 — 전용 폰트와 히브리어 방향 처리 */
+  .orig-gr{font-family:"Noto Serif","Times New Roman",serif}
+  .orig-he{font-family:"Noto Serif Hebrew","Noto Serif",serif;direction:rtl;unicode-bidi:isolate}
+  .md .orig-gr,.md .orig-he{font-size:1.04em}
+  .orig-broken{border-bottom:1px dotted var(--seal);cursor:pointer}
   .rd-foot{flex:none;display:flex;align-items:center;gap:5px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
     border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 80%,var(--paper))}
   .rd-foot .st{flex:none;padding:8px 9px;border-radius:9px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;min-width:36px}
@@ -346,7 +351,7 @@
 <body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=Noto+Serif+KR:wght@400;600&family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Noto+Serif+Hebrew:wght@400;600&display=swap">
 <div class="wrap">
   <header class="plaque">
     <div class="seal">書</div>
@@ -452,6 +457,7 @@
     <span class="tot">/ <b id="rdTotal">—</b></span>
     <span style="flex:1"></span>
     <button class="go src" id="rdSrcBtn" title="이 쪽의 책 원본 PDF 보기">📄 원본</button>
+    <button class="go" id="rdRawBtn" title="보정 없이 원문 텍스트 그대로 보기">원문</button>
     <button class="go" id="rdFontDown">A－</button>
     <button class="go" id="rdFontUp">A＋</button>
   </div>
@@ -562,11 +568,11 @@
 <div class="toast" id="toast"></div>
 
 
-<script src="./config.js?v=15"></script>
-<script src="./js/auth.js?v=15"></script>
-<script src="./js/data.js?v=15"></script>
-<script src="./js/ai.js?v=15"></script>
-<script src="./js/app.js?v=15"></script>
+<script src="./config.js?v=16"></script>
+<script src="./js/auth.js?v=16"></script>
+<script src="./js/data.js?v=16"></script>
+<script src="./js/ai.js?v=16"></script>
+<script src="./js/app.js?v=16"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

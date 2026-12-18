@@ -162,19 +162,38 @@
 
   // ══════════ 서재 ══════════
   var B = { all: [], nb: '', q: '', sort: 't', shown: 60, ready: false };
+  // 제목 끝 인코딩 꼬리표(-ç, -c 등) 표시 단계에서만 정리한다(원본 데이터 불변)
+  function cleanTitle(t){ return String(t||'').replace(/\s*[-–—]\s*[çcÇ]$/, '').replace(/\s+$/, ''); }
   function bookCard(b){
     return '<button class="book" data-id="'+esc(b[0])+'" data-i="'+B.all.indexOf(b)+'">'+
-      '<span class="t">'+esc(b[1])+'</span>'+
+      '<span class="t">'+esc(cleanTitle(b[1]))+'</span>'+
       '<span class="n">'+esc(b[3])+'</span>'+
       '<span class="m"><i class="tag'+(b[5]>=2?' g':'')+'">'+esc(b[4])+'</i><span>'+b[2]+'쪽</span></span>'+
     '</button>';
+  }
+
+  // 초성 검색: 검색어가 자음만이면 제목 초성열과 대조한다(예: ㅁㄱㅂㅇ -> 마가복음)
+  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  function choseong(str){
+    var out = '';
+    for(var i=0;i<str.length;i++){
+      var c = str.charCodeAt(i);
+      if(c>=0xAC00 && c<=0xD7A3) out += CHO[Math.floor((c-0xAC00)/588)];
+      else out += str[i];
+    }
+    return out;
+  }
+  function matchQ(title, q){
+    if(title.toLowerCase().indexOf(q) >= 0) return true;
+    if(/^[ㄱ-ㅎ\s]+$/.test(q)) return choseong(title).indexOf(q.replace(/\s+/g,'')) >= 0;
+    return false;
   }
   function filtered(){
     var q = B.q.trim().toLowerCase();
     var out = B.all.filter(function(b){
       if(B.nb === '__bm'){ if(!BM[b[0]]) return false; }
       else if(B.nb && b[3]!==B.nb) return false;
-      if(q && b[1].toLowerCase().indexOf(q)<0 && b[4].toLowerCase().indexOf(q)<0) return false;
+      if(q && !matchQ(b[1], q) && !matchQ(b[4], q)) return false;
       return true;
     });
     if(B.sort==='p') out.sort(function(x,y){ return y[2]-x[2]; });
@@ -237,7 +256,7 @@
   }
 
   // ── 리더 ──
-  var R = { id:'', idx:0, total:0, pages:{}, nums:[], title:'', pdfId:'', fontSize: LS.get('font', 17), loading:false };
+  var R = { id:'', idx:0, total:0, pages:{}, nums:[], title:'', pdfId:'', fontSize: LS.get('font', 17), loading:false, raw: LS.get('raw', false) };
   function openBook(id, startIdx){
     if(!$('#srcModal').hidden) navClose('srcpdf');
     if(R.id !== id) srcDestroyDoc();
@@ -250,8 +269,8 @@
     call('bookOpen', [id]).then(function(r){
       R.title = r.title; R.total = r.total; R.pdfId = r.pdfId || '';
       r.pages.forEach(function(p,i){ R.pages[i] = p; });
-      $('#rdTitle').textContent = r.title;
-      $('#rdSub').textContent = r.total + '쪽';
+      $('#rdTitle').textContent = cleanTitle(r.title);
+      $('#rdSub').textContent = Number(r.total).toLocaleString('ko-KR') + '쪽';
       $('#rdTotal').textContent = r.total;
       $('#rdJump').max = r.total;
       paintStar();
@@ -266,8 +285,38 @@
       $('#rdBody').innerHTML = '<div style="padding:30px;color:var(--ink2)">'+esc(e.message)+'</div>';
     });
   }
+
+  // ── 원어·OCR 본문 보정 (v16) ──
+  // 드라이브 _TXT/_OCR 텍스트는 OCR 변환본이라 전각 문장부호, 장절 표기 사이 공백,
+  // 줄 끝 하이픈, 소프트 하이픈이 섞여 있다. 원문을 바꾸지 않는 범위에서만 다듬는다.
+  function normalizeText(s){
+    s = String(s || '')
+      .replace(/\u00AD/g, '')                       // 소프트 하이픈 제거
+      .replace(/[，]/g, ',').replace(/[。]/g, '.')   // 전각 쉼표·마침표
+      .replace(/[：]/g, ':').replace(/[；]/g, ';')
+      .replace(/[（]/g, '(').replace(/[）]/g, ')')
+      .replace(/\s+([,.?!;:%」』)\]])/g, '$1')      // 문장부호 앞 공백 제거
+      .replace(/([(\[「『])\s+/g, '$1')             // 여는 괄호 뒤 공백 제거
+      .replace(/(\d)\s*:\s*(\d)/g, '$1:$2')         // 장절 표기 2 : 1 -> 2:1
+      .replace(/(\d)\s+-\s*(\d)/g, '$1-$2')         // 절 범위 1 -12 -> 1-12
+      .replace(/(\d)-\s+(\d)/g, '$1-$2');         // 쪽 범위 91- 92 -> 91-92
+    return s;
+  }
+  // 헬라어·히브리어 연속 구간을 전용 폰트 span으로 감싼다. 히브리어는 dir=rtl 격리.
+  // esc()를 거친 HTML 문자열에 적용한다(원어 문자는 이스케이프 대상이 아니다).
+  function wrapOrig(html){
+    return String(html)
+      // 추출 단계에서 깨진 원어 구간(괄호 안 기호 혼합) 표시 — 누르면 원본 PDF 쪽으로
+      .replace(/\([^()<>]{1,40}[~^`\\|{}][^()<>]{0,40}\)/g,
+        '<span class="orig-broken" title="추출 과정에서 깨진 원어입니다. 눌러서 원본 PDF로 확인하세요">$&</span>')
+      .replace(/([\u0590-\u05FF][\u0590-\u05FF\s\u05B0-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]*[\u0590-\u05FF]|[\u0590-\u05FF])/g,
+        '<span class="orig-he" lang="he" dir="rtl">$1</span>')
+      .replace(/([\u0370-\u03FF\u1F00-\u1FFF][\u0370-\u03FF\u1F00-\u1FFF\u0300-\u036F]*)/g,
+        '<span class="orig-gr" lang="grc">$1</span>');
+  }
+
   function reflowText(raw){
-    var s = String(raw || '').replace(/\r\n?/g, '\n');
+    var s = normalizeText(String(raw || '').replace(/\r\n?/g, '\n'));
     var lines = s.split('\n');
     var out = [], buf = '';
     var headRe = /^(제\s*\d+\s*[장절편과부]|PART\s+\d|CHAPTER\s+\d|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.|[0-9]{1,3}\.\s|[가-힣]\.\s|[①-⑳•·▪▫▶▷\-*]\s|\(?\d+\)\s|서론|머리말|목차|차례|결론|참고문헌|각주|주석)/i;
@@ -283,17 +332,22 @@
       if(endRe.test(buf) && buf.length < 28){
         flush(); buf = line; continue;
       }
-      buf += ' ' + line;
+      // 줄 이음: 하이픈으로 끊긴 영단어는 붙이고, 조사·어미로 시작하는 줄은
+      // 앞말과 한 단어일 가능성이 커서 공백 없이 잇는다(OCR 줄바꿈 보정).
+      if(/[A-Za-z]-$/.test(buf) && /^[a-z]/.test(line)) buf = buf.slice(0,-1) + line;
+      else if(/[가-힣]$/.test(buf) && !/[.?!…]$/.test(buf) && /^(다|는|을|를|이|가|에|의|로|으로|도|만|은|과|와|든|던|한|할|함|됨|된|될|인|일|적|성|화|들|씩|쯤|께|보다|부터|까지|에게|에서|라고|이며|이고|이라|한지|는지|는데|지만|면서|거나|든지|라도|조차|마저|밖에|뿐|대로|만큼|처럼|같이|위해|통해|대해|관해|따라|의해|인해|때문|경우|정도|이상|이하|이전|이후|동안|사이|가운데|속에|위에|아래|앞에|뒤에|옆에|안에)/.test(line)) buf += line;
+      else buf += ' ' + line;
     }
     flush();
     return out.join('\n\n');
   }
-  function fmtPage(t){ return esc(reflowText(t)).replace(/\[p\.(\d+)\]/g, '<span class="cite">[p.$1]</span>'); }
+  function fmtPage(t){ if(R.raw) return wrapOrig(esc(String(t||''))); return wrapOrig(esc(reflowText(t)).replace(/\[p\.(\d+)\]/g, '<span class="cite">[p.$1]</span>')); }
   function renderPage(){
     var p = R.pages[R.idx];
     if(!p){ ensure(R.idx); $('#rdBody').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)">쪽을 불러오는 중…</div>'; return; }
     $('#rdBody').innerHTML = '<div class="pnum"><span>p.'+p[0]+'</span><button type="button" class="src-link" id="rdSrcLink">📄 이 쪽 원본 보기</button></div><div class="ptext" style="font-size:'+R.fontSize+'px">'+fmtPage(p[1])+'</div>';
     var sl = $('#rdSrcLink'); if(sl) sl.onclick = function(){ openSource(); };
+    $$('#rdBody .orig-broken').forEach(function(el){ el.onclick = function(){ openSource(); }; });
     $('#rdBody').scrollTop = 0;
     var chips = '';
     for(var i=R.idx-2; i<=R.idx+2; i++){
@@ -338,6 +392,9 @@
     // 쪽 번호를 모르면 대략 위치로
     gotoIdx(Math.min(R.total-1, Math.max(0, v-1)));
   };
+  function syncRawBtn(){ var b=$('#rdRawBtn'); if(b){ b.textContent = R.raw ? '보정 보기' : '원문'; b.title = R.raw ? '띄어쓰기·줄바꿈을 다듬어 보기' : '보정 없이 원문 텍스트 그대로 보기'; } }
+  $('#rdRawBtn').onclick = function(){ R.raw = !R.raw; LS.set('raw', R.raw); syncRawBtn(); renderPage(); };
+  syncRawBtn();
   $('#rdFontUp').onclick = function(){ R.fontSize = Math.min(26, R.fontSize+1); LS.set('font', R.fontSize); renderPage(); };
   $('#rdFontDown').onclick = function(){ R.fontSize = Math.max(12, R.fontSize-1); LS.set('font', R.fontSize); renderPage(); };
   $('#rdFindBtn').onclick = function(){
@@ -910,7 +967,7 @@
       t = t.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
       t = t.replace(/\[([^\[\]]{2,60}?)\s+p\.(\d+(?:-\d+)?)\]/g, '<span class="cite">[$1 p.$2]</span>');
       t = t.replace(/\[p\.(\d+)\]/g, '<span class="cite">[p.$1]</span>');
-      return t;
+      return wrapOrig(t);
     }
     while(i < lines.length){
       var ln = lines[i];
@@ -1123,7 +1180,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-18.10';
+  window.__APP_BUILD = '2026-12-18.11';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){
