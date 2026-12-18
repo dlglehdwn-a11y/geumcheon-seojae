@@ -1,0 +1,22 @@
+{
+  "name": "금천 사역서재",
+  "short_name": "사역서재",
+  "description": "디지털 서재 986권 · 찬양 서재 1,753곡 · 성경 연구 AI",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./?src=pwa",
+  "scope": "./",
+  "id": "/geumcheon-seojae/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f4eddf",
+  "theme_color": "#8e2f22",
+  "categories": ["books", "education", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,698 @@
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var LS = {
+    get: function(k, d){ try{ var v = localStorage.getItem('seojae.'+k); return v===null? d : JSON.parse(v); }catch(e){ return d; } },
+    set: function(k, v){ try{ localStorage.setItem('seojae.'+k, JSON.stringify(v)); }catch(e){} }
+  };
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  var toastT;
+  function toast(msg){ var t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove('on');},1800); }
+
+  // ══════════ 폰 뒤로가기(히스토리) ══════════
+  // 겹쳐 열린 화면(서재 → 리더 → 목차/책 안 검색, 찬양 → 악보)을 뒤로가기로 한 겹씩 닫는다.
+  // Apps Script 샌드박스 iframe에서는 pushState(state, url)처럼 경로를 넘기면 SecurityError가 나므로
+  // URL 인자 없이(state만) 넘기고, 그것도 막히는 환경에서는 해시(#svN)로 대신한다.
+  var NAV = { mode: 'none', stack: [] };
+  (function(){
+    try {
+      window.history.replaceState({ sv: 0 }, '');
+      NAV.mode = 'state';
+    } catch(e){
+      try {
+        if(window.location.hash) window.location.replace(String(window.location.href).replace(/#.*$/, ''));
+        NAV.mode = 'hash';
+      } catch(e2){ NAV.mode = 'none'; }
+    }
+  })();
+  function navHashDepth(){
+    var m = /^#sv(\d+)$/.exec(String((window.location && window.location.hash) || ''));
+    return m ? parseInt(m[1], 10) : 0;
+  }
+  function navPush(layer){
+    if(NAV.stack.indexOf(layer) >= 0) return;          // 이미 쌓인 겹은 다시 쌓지 않는다
+    NAV.stack.push(layer);
+    if(NAV.mode === 'state'){
+      try { window.history.pushState({ sv: NAV.stack.length }, ''); }
+      catch(e){ NAV.mode = 'hash'; }
+    }
+    if(NAV.mode === 'hash'){
+      try { window.location.hash = 'sv' + NAV.stack.length; }
+      catch(e){ NAV.mode = 'none'; }
+    }
+  }
+  function navApply(layer){                            // 겹 하나를 화면에서 닫기
+    if(layer === 'toc') $('#tocBack').hidden = true;
+    else if(layer === 'find') $('#rdFind').hidden = true;
+    else if(layer === 'reader'){ $('#tocBack').hidden = true; $('#rdFind').hidden = true; $('#reader').hidden = true; }
+    else if(layer === 'viewer') $('#viewer').hidden = true;
+    else if(layer === 'tab') showTab('lib', true);
+  }
+  function navCloseTo(depth){
+    while(NAV.stack.length > depth) navApply(NAV.stack.pop());
+  }
+  function navStepBack(steps){                         // 쌓아 둔 히스토리 엔트리 되돌리기(유령 엔트리 방지)
+    if(NAV.mode === 'none' || steps <= 0) return;
+    var left = steps;
+    (function step(){
+      if(left-- <= 0) return;
+      try { window.history.back(); } catch(e){ return; }
+      if(left > 0) setTimeout(step, 70);
+    })();
+  }
+  function navClose(layer){                            // UI 버튼(‹, 닫기)으로 닫을 때
+    var i = NAV.stack.lastIndexOf(layer);
+    if(i < 0){ navApply(layer); return; }
+    var steps = NAV.stack.length - i;
+    navCloseTo(i);
+    navStepBack(steps);
+  }
+  function navPop(e){                                  // 폰·브라우저 뒤로가기에서 돌아올 때
+    if(NAV.mode === 'none') return;
+    var target = (NAV.mode === 'state') ? (((e && e.state && e.state.sv) | 0)) : navHashDepth();
+    if(target > NAV.stack.length) return;              // 앞으로 가기 — 되살릴 자료가 없어 화면은 그대로 둔다
+    navCloseTo(target);
+  }
+
+  // ── 자료 연결 ──
+  // 예전 Apps Script 서버 함수와 같은 이름·같은 인자를 브라우저 안에서 직접 실행한다.
+  // 자료는 로그인한 구글 계정의 드라이브 API에서만 받는다(js/data.js).
+  function call(name, args){
+    return new Promise(function(res, rej){
+      var api = (window.SEOJAE && SEOJAE.API) || null;
+      if(!api || !api[name]){ rej(new Error('앱 자료 연결이 준비되지 않았습니다')); return; }
+      try {
+        Promise.resolve(api[name].apply(null, args || [])).then(res, rej);
+      } catch(err){ rej(err); }
+    });
+  }
+
+  // ── 테마 ──
+  var theme = LS.get('theme','auto');
+  function applyTheme(){
+    if(theme==='auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', theme);
+    $('#themeBtn').textContent = theme==='dark' ? '☾' : (theme==='light' ? '☀' : '◐');
+  }
+  $('#themeBtn').onclick = function(){
+    theme = theme==='auto' ? 'light' : (theme==='light' ? 'dark' : 'auto');
+    LS.set('theme', theme); applyTheme(); toast(theme==='auto'?'기기 설정 따름':(theme==='light'?'밝게':'어둡게'));
+  };
+  applyTheme();
+
+  // ── 탭 ──
+  var TABS = { lib: '#pane-lib', song: '#pane-song', ai: '#pane-ai' };
+  function showTab(k, silent){
+    Object.keys(TABS).forEach(function(x){ $(TABS[x]).hidden = (x!==k); });
+    $$('.tab').forEach(function(b){ b.classList.toggle('is-on', b.dataset.tab===k); });
+    window.scrollTo(0,0);
+    if(k==='song' && !S.loaded) loadSongs();
+    if(silent) return;
+    // 다른 탭으로 이동도 히스토리에 쌓아 두어, 폰 뒤로가기로 첫 탭(디지털 서재)에 돌아오게 한다
+    var has = NAV.stack.indexOf('tab') >= 0;
+    if(k !== 'lib' && !has) navPush('tab');
+    else if(k === 'lib' && has) navClose('tab');
+  }
+  $$('.tab').forEach(function(b){ b.onclick = function(){ showTab(b.dataset.tab); }; });
+
+  // ══════════ 서재 ══════════
+  var B = { all: [], nb: '', q: '', sort: 't', shown: 60, ready: false };
+  function bookCard(b){
+    return '<button class="book" data-id="'+esc(b[0])+'" data-i="'+B.all.indexOf(b)+'">'+
+      '<span class="t">'+esc(b[1])+'</span>'+
+      '<span class="n">'+esc(b[3])+'</span>'+
+      '<span class="m"><i class="tag'+(b[5]>=2?' g':'')+'">'+esc(b[4])+'</i><span>'+b[2]+'쪽</span></span>'+
+    '</button>';
+  }
+  function filtered(){
+    var q = B.q.trim().toLowerCase();
+    var out = B.all.filter(function(b){
+      if(B.nb === '__bm'){ if(!BM[b[0]]) return false; }
+      else if(B.nb && b[3]!==B.nb) return false;
+      if(q && b[1].toLowerCase().indexOf(q)<0 && b[4].toLowerCase().indexOf(q)<0) return false;
+      return true;
+    });
+    if(B.sort==='p') out.sort(function(x,y){ return y[2]-x[2]; });
+    else if(B.sort==='t') out.sort(function(x,y){ return x[1].localeCompare(y[1],'ko'); });
+    else out.sort(function(x,y){ return x[3].localeCompare(y[3],'ko') || x[1].localeCompare(y[1],'ko'); });
+    return out;
+  }
+  function renderLib(){
+    var list = filtered();
+    $('#libCount').textContent = list.length;
+    var slice = list.slice(0, B.shown);
+    $('#libGrid').innerHTML = slice.map(bookCard).join('') || '<div class="empty" style="grid-column:1/-1">찾는 책이 없습니다.</div>';
+    $('#libMoreWrap').hidden = list.length <= B.shown;
+    $$('#libGrid .book').forEach(function(el){
+      el.onclick = function(){ var bm = BM[el.dataset.id]; openBook(el.dataset.id, bm ? bm.i : 0); };
+    });
+  }
+  function renderNBChips(){
+    var box = $('#libChips');
+    var counts = {};
+    B.all.forEach(function(b){ counts[b[3]] = (counts[b[3]]||0)+1; });
+    var nbs = Object.keys(counts).map(function(k){ return [k, counts[k]]; });
+    nbs.sort(function(a,b){ return b[1]-a[1]; });
+    var bmN = Object.keys(BM).length;
+    var html = '<button class="chip'+(B.nb==='__bm'?' is-on':'')+'" data-nb="__bm">★ 북마크<b>'+bmN+'</b></button>'+
+               '<button class="chip'+(B.nb?'':' is-on')+'" data-nb="">전체<b>'+B.all.length+'</b></button>';
+    nbs.forEach(function(x){ html += '<button class="chip'+(B.nb===x[0]?' is-on':'')+'" data-nb="'+esc(x[0])+'">'+esc(x[0])+'<b>'+x[1]+'</b></button>'; });
+    box.innerHTML = html;
+    $$('#libChips .chip').forEach(function(c){
+      c.onclick = function(){ B.nb = c.dataset.nb; B.shown = 60; renderNBChips(); renderLib(); };
+    });
+  }
+  var qT;
+  $('#libQ').oninput = function(){
+    B.q = this.value; $('#libQX').hidden = !this.value;
+    clearTimeout(qT); qT = setTimeout(function(){ B.shown = 60; renderLib(); }, 120);
+  };
+  $('#libQX').onclick = function(){ $('#libQ').value=''; B.q=''; this.hidden=true; B.shown=60; renderLib(); };
+  $('#libSort').onchange = function(){ B.sort = this.value; renderLib(); };
+  $('#libMore').onclick = function(){ B.shown += 60; renderLib(); };
+
+  // ── 북마크 ──
+  var BM = LS.get('bm', {});          // { bookId: {t:제목, i:쪽인덱스, p:쪽번호} }
+  function isBM(id){ return !!BM[id]; }
+  function paintStar(){
+    var on = R.id && isBM(R.id);
+    $('#rdStar').textContent = on ? '★' : '☆';
+    $('#rdStar').style.color = on ? 'var(--gold)' : '';
+  }
+  function toggleBM(){
+    if(!R.id) return;
+    if(isBM(R.id)){ delete BM[R.id]; toast('북마크를 뺐습니다'); }
+    else {
+      var cur = R.pages[R.idx] || [];
+      BM[R.id] = { t: R.title, i: R.idx, p: cur[0] || (R.idx+1) };
+      toast('북마크 — ' + (cur[0] ? 'p.' + cur[0] : (R.idx+1) + '쪽'));
+    }
+    LS.set('bm', BM); paintStar();
+    if(S.bmOn) renderLib(); else renderNBChips();
+  }
+
+  // ── 리더 ──
+  var R = { id:'', idx:0, total:0, pages:{}, nums:[], title:'', fontSize: LS.get('font', 17), loading:false };
+  function openBook(id, startIdx){
+    R.id = id; R.idx = startIdx || 0; R.pages = {}; R.nums = []; R.total = 0;
+    closeToc();
+    $('#reader').hidden = false;
+    navPush('reader');
+    $('#rdTitle').textContent = '여는 중…'; $('#rdSub').textContent='';
+    $('#rdBody').innerHTML = '<div class="ld" style="text-align:center;padding:40px 0;color:var(--ink3)">책을 불러오는 중…</div>';
+    call('bookOpen', [id]).then(function(r){
+      R.title = r.title; R.total = r.total;
+      r.pages.forEach(function(p,i){ R.pages[i] = p; });
+      $('#rdTitle').textContent = r.title;
+      $('#rdSub').textContent = r.total + '쪽';
+      $('#rdTotal').textContent = r.total;
+      $('#rdJump').max = r.total;
+      paintStar();
+      if(R.idx > 0) ensure(Math.max(0, R.idx - 5)); else renderPage();
+    }).catch(function(e){
+      $('#rdBody').innerHTML = '<div style="padding:30px;color:var(--ink2)">'+esc(e.message)+'</div>';
+    });
+  }
+  function fmtPage(t){ return esc(t).replace(/\[p\.(\d+)\]/g, '<span class="cite">[p.$1]</span>'); }
+  function renderPage(){
+    var p = R.pages[R.idx];
+    if(!p){ ensure(R.idx); $('#rdBody').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)">쪽을 불러오는 중…</div>'; return; }
+    $('#rdBody').innerHTML = '<div class="pnum">p.'+p[0]+'</div><div class="ptext" style="font-size:'+R.fontSize+'px">'+fmtPage(p[1])+'</div>';
+    $('#rdBody').scrollTop = 0;
+    var chips = '';
+    for(var i=R.idx-2; i<=R.idx+2; i++){
+      if(i<0 || i>=R.total) { chips += '<button disabled style="opacity:.25">·</button>'; continue; }
+      var pg = R.pages[i];
+      chips += '<button class="'+(i===R.idx?'on':'')+'" data-go="'+i+'">'+(pg?pg[0]:(i+1))+'</button>';
+    }
+    $('#rdChips').innerHTML = chips;
+    $$('#rdChips button[data-go]').forEach(function(b){ b.onclick = function(){ gotoIdx(+b.dataset.go); }; });
+    $('#rdJump').value = p[0];
+    if(R.idx > R.total - 12) ensure(R.idx+20);
+  }
+  function ensure(from){
+    if(R.loading || from >= R.total) return;
+    R.loading = true;
+    call('bookChunk', [R.id, from, 60]).then(function(r){
+      r.pages.forEach(function(p,i){ R.pages[from+i] = p; });
+      R.loading = false;
+      if(!R.pages[R.idx]) { R.idx = from; }
+      renderPage();
+    }).catch(function(){ R.loading = false; });
+  }
+  function gotoIdx(i){
+    if(i<0) i=0; if(i>R.total-1) i=R.total-1;
+    R.idx = i;
+    if(!R.pages[i]) ensure(Math.max(0,i-5)); else renderPage();
+  }
+  $$('.rd-foot [data-step]').forEach(function(b){
+    b.onclick = function(){ gotoIdx(R.idx + (+b.dataset.step)); };
+  });
+  $('#rdStar').onclick = toggleBM;
+  $('#rdClose').onclick = function(){ navClose('reader'); };
+  $('#rdGoBtn').onclick = function(){
+    var v = parseInt($('#rdJump').value, 10);
+    if(!v) return;
+    for(var i=0;i<R.total;i++){ if(R.pages[i] && R.pages[i][0]===v){ gotoIdx(i); return; } }
+    // 쪽 번호를 모르면 대략 위치로
+    gotoIdx(Math.min(R.total-1, Math.max(0, v-1)));
+  };
+  $('#rdFontUp').onclick = function(){ R.fontSize = Math.min(26, R.fontSize+1); LS.set('font', R.fontSize); renderPage(); };
+  $('#rdFontDown').onclick = function(){ R.fontSize = Math.max(12, R.fontSize-1); LS.set('font', R.fontSize); renderPage(); };
+  $('#rdFindBtn').onclick = function(){
+    var f = $('#rdFind');
+    if(f.hidden){ f.hidden = false; navPush('find'); setTimeout(function(){ $('#rdFindQ').focus(); }, 60); }
+    else navClose('find');
+  };
+  // ── 목차 서랍 ──
+  var TOC = {};
+  function closeToc(){ navClose('toc'); }
+  function renderToc(d){
+    var chips = $('#tocChips');
+    if(d.tocPages && d.tocPages.length){
+      chips.hidden = false;
+      chips.innerHTML = d.tocPages.map(function(x){
+        return '<button type="button" class="toc-chip" data-i="'+x.i+'">📑 차례 원문 p.'+x.n+'</button>';
+      }).join('');
+      $$('#tocChips .toc-chip').forEach(function(b){ b.onclick = function(){ tocJump(+b.dataset.i); }; });
+    } else { chips.hidden = true; chips.innerHTML = ''; }
+    if(!d.items || !d.items.length){
+      $('#tocList').innerHTML = '<div class="toc-empty">자동 추출된 장·절 제목이 없습니다.<br>위쪽 차례 원문 버튼이나 쪽 점프로 찾아보세요.</div>';
+      return;
+    }
+    $('#tocList').innerHTML = d.items.map(function(it){
+      var now = Math.abs(it.i - R.idx) <= 2 ? ' now' : '';
+      return '<button type="button" class="toc-item'+now+'" data-i="'+it.i+'"><span>'+esc(it.t)+'</span><span class="pg">p.'+it.n+'</span></button>';
+    }).join('');
+    $$('#tocList .toc-item').forEach(function(b){ b.onclick = function(){ tocJump(+b.dataset.i); }; });
+  }
+  function openToc(){
+    if(!R.id) return;
+    $('#tocTitle').textContent = (R.title || '책') + ' · 목차';
+    $('#tocBack').hidden = false;
+    navPush('toc');
+    var c = TOC[R.id];
+    if(c){ renderToc(c); return; }
+    $('#tocChips').hidden = true; $('#tocChips').innerHTML = '';
+    $('#tocList').innerHTML = '<div class="toc-empty">책에서 목차와 장 제목을 찾고 있습니다…</div>';
+    call('bookToc', [R.id]).then(function(d){
+      TOC[R.id] = d;
+      if(!$('#tocBack').hidden) renderToc(d);
+    }).catch(function(e){
+      $('#tocList').innerHTML = '<div class="toc-empty">목차를 불러오지 못했습니다 ('+esc(e.message||e)+').</div>';
+    });
+  }
+  function tocJump(i){
+    closeToc();
+    gotoIdx(+i || 0);
+  }
+  $('#rdTocBtn').onclick = function(){ if($('#tocBack').hidden) openToc(); else closeToc(); };
+  $('#tocClose').onclick = closeToc;
+  $('#tocBack').onclick = function(e){ if(e && e.target === this) closeToc(); };
+  $('#rdFindGo').onclick = function(){
+    var q = $('#rdFindQ').value.trim();
+    if(!q) return;
+    $('#rdHits').innerHTML = '<div style="padding:8px;color:var(--ink3)">찾는 중…</div>';
+    call('bookSearch', [R.id, q]).then(function(r){
+      if(!r.hits.length){ $('#rdHits').innerHTML = '<div style="padding:8px;color:var(--ink3)">찾는 말이 없습니다.</div>'; return; }
+      $('#rdHits').innerHTML = r.hits.map(function(h){
+        return '<button class="hit" data-i="'+h.i+'"><b>p.'+h.n+'</b>'+esc(h.s)+'</button>';
+      }).join('');
+      $$('#rdHits .hit').forEach(function(b){ b.onclick = function(){ gotoIdx(+b.dataset.i); navClose('find'); }; });
+    }).catch(function(e){ $('#rdHits').innerHTML = '<div style="padding:8px">'+esc(e.message)+'</div>'; });
+  };
+
+  // ══════════ 찬양 ══════════
+  var S = { all: [], loaded:false, loading:false, q:'', key:'', cat:'', shown: 60, sort:'h', keys:[] };
+  function loadSongs(){
+    if(S.loading) return; S.loading = true;
+    $('#sgList').innerHTML = '<div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div>';
+    call('songs').then(function(r){
+      S.all = r.songs.map(function(x){
+        return { n:x[0], c:x[1], h:x[2], a:x[3], ks:x[4]?x[4].split(','):[], p:x[5], t:x[6]?x[6].split(','):[], hc:x[7], hs:x[8], nSc:x[9] };
+      });
+      S.loaded = true; S.loading = false;
+      var cnt = {};
+      S.all.forEach(function(s){ s.ks.forEach(function(k){ cnt[k]=(cnt[k]||0)+1; }); });
+      S.keys = Object.keys(cnt).map(function(k){ return [k,cnt[k]]; });
+      var ORDER = ['C','D','E','F','G','A','Bb','B','Eb','Ab','F#','Db','Am','Em','Dm','Bm','Gm','Cm','Fm'];
+      S.keys.sort(function(a,b){ var ia=ORDER.indexOf(a[0]), ib=ORDER.indexOf(b[0]); if(ia<0)ia=99; if(ib<0)ib=99; return (ia-ib)||(b[1]-a[1]); });
+      renderKeyChips(); renderSongs();
+    }).catch(function(e){
+      S.loading = false;
+      $('#sgList').innerHTML = '<div class="empty">'+esc(e.message)+'</div>';
+    });
+  }
+  function renderKeyChips(){
+    var html = '<button class="chip'+(S.key?'':' is-on')+'" data-k="">모든 키</button>';
+    S.keys.forEach(function(x){ html += '<button class="chip'+(S.key===x[0]?' is-on':'')+'" data-k="'+esc(x[0])+'">'+esc(x[0])+'<b>'+x[1]+'</b></button>'; });
+    $('#sgKeys').innerHTML = html;
+    $$('#sgKeys .chip').forEach(function(c){ c.onclick = function(){ S.key = c.dataset.k; S.shown=60; renderKeyChips(); renderSongs(); }; });
+    var cats = [['','전체'],['h','찬송가'],['c','CCM']];
+    $('#sgChips').innerHTML = cats.map(function(c){ return '<button class="chip'+(S.cat===c[0]?' is-on':'')+'" data-c="'+c[0]+'">'+c[1]+'</button>'; }).join('');
+    $$('#sgChips .chip').forEach(function(b){ b.onclick = function(){ S.cat = b.dataset.c; S.shown=60; renderKeyChips(); renderSongs(); }; });
+  }
+  function songFiltered(){
+    var q = S.q.trim().toLowerCase();
+    return S.all.filter(function(s){
+      if(S.cat && s.c!==S.cat) return false;
+      if(S.key && s.ks.indexOf(S.key)<0) return false;
+      if(q){
+        var hay = s.n.toLowerCase() + ' ' + (s.h||'') + ' ' + (s.a||'') + ' ' + s.ks.join(' ');
+        if(hay.indexOf(q)<0) return false;
+      }
+      return true;
+    }).sort(function(x,y){
+      if(S.sort==='g') return x.n.localeCompare(y.n,'ko');
+      var hx = x.c==='h' && /^\d+$/.test(x.h) ? +x.h : 9999;
+      var hy = y.c==='h' && /^\d+$/.test(y.h) ? +y.h : 9999;
+      return (hx-hy) || x.n.localeCompare(y.n,'ko');
+    });
+  }
+  function renderSongs(){
+    if(!S.loaded) return;
+    var list = songFiltered();
+    $('#sgCount').textContent = list.length;
+    var slice = list.slice(0, S.shown);
+    $('#sgList').innerHTML = slice.map(function(s,i){
+      var idx = S.all.indexOf(s);
+      var keys = s.ks.slice(0,4).map(function(k){ return '<i class="tag">'+esc(k)+'</i>'; }).join('');
+      var meta = [];
+      if(s.h) meta.push('찬송가 '+s.h);
+      if(s.p) meta.push(s.p);
+      if(s.t && s.t.length) meta.push(s.t.join('·'));
+      return '<button class="song" data-i="'+idx+'">'+
+        '<span class="no">'+(s.h?('찬'+s.h):'')+'</span>'+
+        '<span class="nm"><b>'+esc(s.n)+'</b><i>'+esc(meta.join(' · ') || (s.c==='h'?'찬송가':'CCM'))+'</i></span>'+
+        '<span class="ks">'+keys+'</span></button>';
+    }).join('') || '<div class="empty">찾는 곡이 없습니다.</div>';
+    $('#sgMoreWrap').hidden = list.length <= S.shown;
+    $$('#sgList .song').forEach(function(b){ b.onclick = function(){ openSong(+b.dataset.i); }; });
+  }
+  var sqT;
+  $('#sgQ').oninput = function(){ S.q = this.value; $('#sgQX').hidden = !this.value; clearTimeout(sqT); sqT = setTimeout(function(){ S.shown=60; renderSongs(); }, 120); };
+  $('#sgQX').onclick = function(){ $('#sgQ').value=''; S.q=''; this.hidden=true; renderSongs(); };
+  $('#sgSort').onchange = function(){ S.sort = this.value; renderSongs(); };
+  $('#sgMore').onclick = function(){ S.shown += 60; renderSongs(); };
+
+  // ── 악보 뷰어 ──
+  var V = { idx:-1, detail:null, key:'', cache:{} };
+  function openSong(idx){
+    V.idx = idx; V.detail = null; V.key = '';
+    $('#viewer').hidden = false;
+    navPush('viewer');
+    $('#vwTitle').textContent = S.all[idx].n;
+    $('#vwSub').textContent = '불러오는 중…';
+    $('#vwKeys').innerHTML = '';
+    $('#vwBody').innerHTML = '<div class="ld">악보를 불러오는 중…</div>';
+    call('songDetail', [idx]).then(function(d){
+      V.detail = d;
+      var keys = d.sc.map(function(x){ return x[0]; });
+      V.key = keys[0] || '';
+      var meta = [];
+      if(d.h) meta.push('찬송가 '+d.h);
+      if(d.p) meta.push(d.p);
+      if(d.t && d.t.length) meta.push(d.t.join('·'));
+      if(d.hc) meta.push(d.hc + (d.hs? ' · '+d.hs : ''));
+      $('#vwSub').textContent = meta.join(' · ') || '찬양';
+      renderKeys(); renderScore();
+    }).catch(function(e){
+      $('#vwBody').innerHTML = '<div class="ld">'+esc(e.message)+'</div>';
+    });
+  }
+  function renderKeys(){
+    if(!V.detail) return;
+    $('#vwKeys').innerHTML = V.detail.sc.map(function(x){
+      return '<button class="'+(x[0]===V.key?'on':'')+'" data-k="'+esc(x[0])+'">'+esc(x[0]||'원본')+'</button>';
+    }).join('') || '<span style="font-size:12px;color:var(--ink3)">키 정보 없음</span>';
+    $$('#vwKeys button').forEach(function(b){
+      b.onclick = function(){ V.key = b.dataset.k; renderKeys(); renderScore(); };
+    });
+  }
+  function renderScore(){
+    var row = (V.detail.sc || []).filter(function(x){ return x[0]===V.key; })[0];
+    if(!row){ $('#vwBody').innerHTML = '<div class="ld">악보가 없습니다.</div>'; return; }
+    var ids = row[1];
+    $('#vwBody').innerHTML = ids.map(function(id,i){
+      var c = V.cache[id];
+      if(c) return '<img src="'+c+'" alt="악보">';
+      return '<img data-id="'+esc(id)+'" data-i="'+i+'" alt="악보" style="min-height:220px;background:var(--card2)">';
+    }).join('');
+    $$('#vwBody img[data-id]').forEach(function(img){
+      var id = img.dataset.id;
+      if(V.cache[id]){ img.src = V.cache[id]; return; }
+      call('score', [id]).then(function(r){
+        V.cache[id] = r.url; img.src = r.url;
+      }).catch(function(e){
+        img.alt = '악보를 불러오지 못했습니다';
+        img.style.minHeight = '0'; img.style.padding = '30px'; img.style.fontSize='13px';
+      });
+    });
+  }
+  $('#vwClose').onclick = function(){ navClose('viewer'); };
+  $('#vwPrev').onclick = function(){ if(V.idx>0) openSong(V.idx-1); };
+  $('#vwNext').onclick = function(){ if(V.idx < S.all.length-1) openSong(V.idx+1); };
+
+  // ══════════ AI ══════════
+  var A = { busy:false, kind:'', passage:'', last:'', timer:null, t0:0 };
+  var RECENT = LS.get('recent', []);
+  function renderQuick(){
+    var items = RECENT.length ? RECENT.slice(0,6) : ['마가복음 2:1-12','로마서 5:1-11','요한복음 3:16','시편 23:1-6'];
+    $('#aiQuick').innerHTML = items.map(function(p){ return '<button data-p="'+esc(p)+'">'+esc(p)+'</button>'; }).join('');
+    $$('#aiQuick button').forEach(function(b){ b.onclick = function(){ $('#aiPassage').value = b.dataset.p; LS.set('passage', b.dataset.p); }; });
+  }
+  renderQuick();
+  $('#aiPassage').value = LS.get('passage','마가복음 2:1-12');
+  $('#aiPassage').onchange = function(){ LS.set('passage', this.value); };
+
+  function rememberPassage(p){
+    RECENT = [p].concat(RECENT.filter(function(x){ return x!==p; })).slice(0,8);
+    LS.set('recent', RECENT); renderQuick();
+  }
+  function setBusy(on, stage){
+    A.busy = on;
+    $('#aiStatus').hidden = !on;
+    $('#aiErr').hidden = true;
+    if(on){
+      $('#aiStage').textContent = stage || '주석을 찾는 중';
+      A.t0 = Date.now();
+      clearInterval(A.timer);
+      A.timer = setInterval(function(){
+        var s = Math.round((Date.now()-A.t0)/1000);
+        $('#aiElapsed').textContent = s + '초';
+        if(s>4 && s<12) $('#aiStage').textContent = '주석 쪽을 고르는 중';
+        else if(s>=12 && s<40) $('#aiStage').textContent = 'AI가 쓰는 중 — 30초 안팎 걸립니다';
+        else if(s>=40) $('#aiStage').textContent = 'AI가 쓰는 중 — 조금 더 걸립니다';
+        else $('#aiStatus').querySelector('.tx').innerHTML = '<b>'+$('#aiStage').textContent+'</b><br><span>'+s+'초</span>';
+      }, 500);
+      $$('#aiRoutines button').forEach(function(b){ b.classList.toggle('on', b.dataset.kind===A.kind); });
+      $('#aiEmpty').hidden = true;
+    } else {
+      clearInterval(A.timer);
+      $$('#aiRoutines button').forEach(function(b){ b.classList.remove('on'); });
+    }
+  }
+  function showErr(msg){ $('#aiErr').hidden=false; $('#aiErr').textContent = msg; }
+
+  // ── 마크다운 렌더 ──
+  function mdToHtml(src){
+    var lines = String(src||'').replace(/\r/g,'').split('\n');
+    var html = '', listStack = [], i = 0, para = [];
+    function closeLists(to){ while(listStack.length>to){ html += '</'+listStack.pop()+'>'; } }
+    function flushPara(){ if(para.length){ html += '<p>'+inline(para.join(' '))+'</p>'; para=[]; } }
+    function inline(t){
+      t = esc(t);
+      t = t.replace(/`([^`]+)`/g, '<code>$1</code>');
+      t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      t = t.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+      t = t.replace(/\[([^\[\]]{2,60}?)\s+p\.(\d+(?:-\d+)?)\]/g, '<span class="cite">[$1 p.$2]</span>');
+      t = t.replace(/\[p\.(\d+)\]/g, '<span class="cite">[p.$1]</span>');
+      return t;
+    }
+    while(i < lines.length){
+      var ln = lines[i];
+      if(/^\s*$/.test(ln)){ flushPara(); closeLists(0); i++; continue; }
+      var m;
+      if((m = ln.match(/^(#{1,4})\s+(.*)$/))){
+        flushPara(); closeLists(0);
+        var lv = Math.min(4, m[1].length);
+        html += '<h'+lv+'>'+inline(m[2])+'</h'+lv+'>'; i++; continue;
+      }
+      if(/^\s*([-*_])\1{2,}\s*$/.test(ln)){ flushPara(); closeLists(0); html += '<hr>'; i++; continue; }
+      if(/^\s*>/.test(ln)){
+        flushPara(); closeLists(0);
+        var q = [];
+        while(i<lines.length && /^\s*>/.test(lines[i])){ q.push(lines[i].replace(/^\s*>\s?/,'')); i++; }
+        html += '<blockquote>'+inline(q.join(' '))+'</blockquote>'; continue;
+      }
+      if(/^\s*\|.*\|\s*$/.test(ln) && i+1<lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i+1])){
+        flushPara(); closeLists(0);
+        var head = ln.trim().replace(/^\||\|$/g,'').split('|').map(function(x){ return x.trim(); });
+        i += 2;
+        var rows = [];
+        while(i<lines.length && /^\s*\|.*\|\s*$/.test(lines[i])){
+          rows.push(lines[i].trim().replace(/^\||\|$/g,'').split('|').map(function(x){ return x.trim(); })); i++;
+        }
+        html += '<table><thead><tr>'+head.map(function(h){ return '<th>'+inline(h)+'</th>'; }).join('')+'</tr></thead><tbody>'+
+          rows.map(function(r){ return '<tr>'+r.map(function(c){ return '<td>'+inline(c)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>';
+        continue;
+      }
+      if((m = ln.match(/^(\s*)([-*•]|\d+[.)])\s+(.*)$/))){
+        flushPara();
+        var indent = Math.floor(m[1].replace(/\t/g,'  ').length/2);
+        var type = /\d/.test(m[2]) ? 'ol' : 'ul';
+        if(listStack.length > indent+1) closeLists(indent+1);
+        if(listStack.length === indent+1 && listStack[listStack.length-1] !== type) closeLists(indent);
+        if(listStack.length <= indent){ listStack.push(type); html += '<'+type+'>'; }
+        html += '<li>'+inline(m[3])+'</li>'; i++; continue;
+      }
+      para.push(ln.trim()); i++;
+    }
+    flushPara(); closeLists(0);
+    return html;
+  }
+
+  function renderResult(r, kind, passage){
+    A.last = r.answer || '';
+    var meta = [];
+    if(r.model) meta.push(r.model.replace('gemini-',''));
+    if(r.ms) meta.push((r.ms/1000).toFixed(1)+'초');
+    if(r.usage && r.usage.promptTokenCount) meta.push('입력 '+r.usage.promptTokenCount.toLocaleString()+'토큰');
+    if(r.usage && r.usage.candidatesTokenCount) meta.push('출력 '+r.usage.candidatesTokenCount.toLocaleString()+'토큰');
+    if(r.parsed) meta.push(r.parsed.book+' '+r.parsed.ch+':'+r.parsed.v1+(r.parsed.v2&&r.parsed.v2!==r.parsed.v1?'-'+r.parsed.v2:''));
+    meta.push(esc(kind));
+    $('#aiMeta').innerHTML = meta.map(function(x){ return '<span>'+x+'</span>'; }).join('');
+    $('#aiSrcs').innerHTML = (r.sources||[]).map(function(s){
+      var ps = s.pages && s.pages.length ? ' p.'+s.pages[0]+(s.pages.length>1?'–'+s.pages[s.pages.length-1]:'') : '';
+      return '<span class="src">'+esc(s.t)+ps+'</span>';
+    }).join('');
+    $('#aiMd').innerHTML = mdToHtml(r.answer || '(빈 응답)');
+    $('#aiOut').hidden = false;
+    $('#aiEmpty').hidden = true;
+  }
+
+  $$('#aiRoutines button').forEach(function(b){
+    b.onclick = function(){
+      if(A.busy) { toast('지금 만들고 있습니다'); return; }
+      var passage = $('#aiPassage').value.trim();
+      if(!passage){ toast('본문을 적어 주세요'); $('#aiPassage').focus(); return; }
+      LS.set('passage', passage);
+      A.kind = b.dataset.kind;
+      A.passage = passage;
+      rememberPassage(passage);
+      setBusy(true, '주석을 찾는 중');
+      $('#aiOut').hidden = true;
+      call('aiRun', [A.kind, passage]).then(function(r){
+        setBusy(false);
+        renderResult(r, A.kind, passage);
+      }).catch(function(e){
+        setBusy(false);
+        if(e && e.code === 'NOKEY'){ showErr('제미나이 키가 없습니다. 오른쪽 위 ⚙ 설정에서 넣어 주세요.'); openSettings(); $('#aiEmpty').hidden = false; return; }
+        if(e && e.code === 'AUTH'){ $('#aiEmpty').hidden = false; return; }
+        showErr('만들지 못했습니다 — ' + (e && e.message ? e.message : e));
+        $('#aiEmpty').hidden = false;
+      });
+    };
+  });
+  $('#aiAgain').onclick = function(){
+    if(!A.kind) return;
+    var el = $$('#aiRoutines button').filter(function(b){ return b.dataset.kind===A.kind; })[0];
+    if(el) el.click();
+  };
+  $('#aiCopy').onclick = function(){
+    var t = A.last || '';
+    if(!t) return;
+    var done = function(){ toast('복사했습니다'); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(done).catch(function(){ fallbackCopy(t); });
+    } else fallbackCopy(t);
+    function fallbackCopy(txt){
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position='fixed'; ta.style.left='-9999px';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); done(); }catch(e){ toast('복사가 막혔습니다'); }
+      document.body.removeChild(ta);
+    }
+  };
+  $('#aiAsk').onclick = function(){
+    if(A.busy){ toast('지금 만들고 있습니다'); return; }
+    var q = $('#aiQ').value.trim();
+    if(!q){ toast('질문을 적어 주세요'); $('#aiQ').focus(); return; }
+    if(!A.last){ toast('먼저 루틴을 실행해 주세요'); return; }
+    setBusy(true, '이어서 쓰는 중');
+    call('aiFollow', [A.passage, q, A.last]).then(function(r){
+      setBusy(false);
+      var merged = { answer: A.last + '\n\n---\n\n### 이어서 — ' + q + '\n\n' + r.answer,
+                     model:r.model, ms:r.ms, usage:r.usage, sources:r.sources, parsed:null };
+      renderResult(merged, A.kind + ' · 이어서', A.passage);
+      $('#aiQ').value = '';
+    }).catch(function(e){
+      setBusy(false);
+      if(e && e.code === 'NOKEY'){ openSettings(); return; }
+      showErr('이어서 쓰지 못했습니다 — ' + (e && e.message ? e.message : e));
+    });
+  };
+
+  // ══════════ 설정 ══════════
+  function openSettings(){
+    $('#setBack').hidden = false;
+    var who = $('#who');
+    if(who) who.textContent = SEOJAE.Auth.email() || '—';
+    $('#keyInput').value = '';
+    $('#keyState').textContent = SEOJAE.AI.hasLocalKey() ? '이 기기에 키가 저장돼 있습니다.' : '';
+    $('#appVer').textContent = '금천 사역서재 · GitHub Pages 판 · ' + (window.__APP_BUILD || '');
+  }
+  function closeSettings(){ $('#setBack').hidden = true; }
+  $('#setBtn').onclick = function(){ if($('#setBack').hidden) openSettings(); else closeSettings(); };
+  $('#setClose').onclick = closeSettings;
+  $('#setBack').onclick = function(e){ if(e && e.target === this) closeSettings(); };
+  $('#signOut').onclick = function(){ closeSettings(); SEOJAE.Auth.signOut(); };
+  $('#keySave').onclick = function(){
+    var k = $('#keyInput').value.trim();
+    if(!k){ $('#keyState').textContent = '키를 적어 주세요.'; return; }
+    SEOJAE.AI.setLocalKey(k);
+    $('#keyInput').value = '';
+    $('#keyState').textContent = '이 기기에 저장했습니다. 이제 AI가 작동합니다.';
+    toast('제미나이 키를 저장했습니다');
+  };
+  $('#swUpdate').onclick = function(){
+    if(!('serviceWorker' in navigator)){ toast('이 브라우저는 지원하지 않습니다'); return; }
+    navigator.serviceWorker.getRegistration().then(function(r){
+      if(r){ r.update(); toast('새 판을 확인했습니다'); } else toast('등록된 앱이 없습니다');
+    });
+  };
+
+  // AI 진행 표시를 상태줄에 연결
+  SEOJAE.AI.progress = function(msg){
+    var el = $('#aiStage');
+    if(el) el.textContent = msg;
+  };
+
+  // ══════════ 시작 ══════════
+  window.__seojae = { md: mdToHtml, open: openBook, songs: loadSongs, song: openSong, tab: showTab,
+                      toc: openToc, tocClose: closeToc, tocJump: tocJump, goto: gotoIdx,
+                      find: function(){ $('#rdFindBtn').onclick(); },
+                      nav: function(){ return { mode: NAV.mode, stack: NAV.stack.slice() }; },
+                      state: function(){ return { books: B.all.length, songs: S.all.length, ready: B.ready }; } };
+
+  // 폰·브라우저 뒤로가기 연결
+  try { window.addEventListener('popstate', navPop); } catch(e){}
+  try { window.addEventListener('hashchange', function(){ if(NAV.mode === 'hash') navPop(null); }); } catch(e){}
+
+  function startApp(){
+  $('#hdSub').textContent = '불러오는 중…';
+  call('boot').then(function(r){
+    B.all = r.books; B.ready = true;
+    $('#hdSub').textContent = r.count.toLocaleString()+'권 · '+r.pages.toLocaleString()+'쪽 · 찬양 1,753곡';
+    renderNBChips(); renderLib();
+  }).catch(function(e){
+    if(e && e.code === 'AUTH') return;   // 로그인 화면이 대신 뜬다
+    $('#libGrid').innerHTML = '<div class="empty" style="grid-column:1/-1">목록을 불러오지 못했습니다.<br>'+esc(e && e.message ? e.message : e)+'<br>잠시 뒤 새로고침해 주세요.</div>';
+    $('#hdSub').textContent = '연결 오류';
+  });
+  }
+
+  window.__APP_BUILD = '2026-12-18';
+  SEOJAE.Auth.init(startApp);
+})();

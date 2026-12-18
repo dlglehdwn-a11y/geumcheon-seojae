@@ -1,0 +1,294 @@
+/* 금천 사역서재 — 드라이브 자료층
+ * 서재 목록·책 본문·악보는 오직 로그인한 구글 계정의 드라이브 REST API로만 받는다.
+ * 저장소(공개 코드)에는 목록도, 파일 ID도, 키도 두지 않는다 — 이름으로 찾아 쓴다.
+ */
+(function () {
+  'use strict';
+  var S = (window.SEOJAE = window.SEOJAE || {});
+  var CONF = window.SEOJAE_CONF;
+  var API_ROOT = 'https://www.googleapis.com/drive/v3';
+  var ID_KEY = 'seojae.ids';
+  var SCORE_CACHE = 'seojae-scores';
+
+  var ids = LSget(ID_KEY) || {};
+  var bookCat = null, songCat = null, checklist = null;
+  var TXT = {};                       // id -> { pages:[{n,t}], at }
+  var TXT_ORDER = [];                 // 최근 사용 순 (최대 3권 유지)
+  var SCOREMAP = {};                  // id -> objectURL
+  var inflight = {};                  // 같은 파일 동시 요청 합치기
+
+  function LSget(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function LSset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  function authHeader() {
+    return { Authorization: 'Bearer ' + S.Auth.token() };
+  }
+
+  function drive(path, params) {
+    var qs = params ? ('?' + new URLSearchParams(params).toString()) : '';
+    return fetch(API_ROOT + path + qs, { headers: authHeader() }).then(function (r) {
+      if (r.status === 401) {
+        return S.Auth.refresh().then(function () {
+          return fetch(API_ROOT + path + qs, { headers: authHeader() });
+        });
+      }
+      return r;
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          var msg = '드라이브 응답 ' + r.status;
+          try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ' — ' + j.error.message; } catch (e) {}
+          throw new Error(msg);
+        });
+      }
+      return r;
+    });
+  }
+
+  function findId(name, force) {
+    var hit = ids[name];
+    if (hit && !force) return Promise.resolve(hit);
+    var q = "name = '" + String(name).replace(/'/g, "\\'") + "' and trashed = false";
+    return drive('/files', {
+      q: q, fields: 'files(id,name,modifiedTime,size)', orderBy: 'modifiedTime desc', pageSize: 10,
+      supportsAllDrives: true, includeItemsFromAllDrives: true
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      var f = (j.files || [])[0];
+      if (!f) throw new Error('드라이브에서 「' + name + '」 파일을 찾지 못했습니다');
+      ids[name] = f.id; LSset(ID_KEY, ids);
+      return f.id;
+    });
+  }
+
+  function getText(name, force) {
+    var key = 'file:' + name;
+    if (inflight[key]) return inflight[key];
+    inflight[key] = findId(name, force).then(function (id) {
+      return drive('/files/' + encodeURIComponent(id), { alt: 'media', supportsAllDrives: true });
+    }).then(function (r) { return r.text(); }).then(function (t) {
+      delete inflight[key];
+      return t;
+    }).catch(function (e) {
+      delete inflight[key];
+      // 저장해 둔 ID가 낡았으면 이름으로 다시 찾아 한 번 더
+      if (/ 404 /.test(' ' + e.message + ' ') || /404/.test(e.message)) {
+        delete ids[name]; LSset(ID_KEY, ids);
+        return findId(name, true).then(function (id) {
+          return drive('/files/' + encodeURIComponent(id), { alt: 'media', supportsAllDrives: true });
+        }).then(function (r) { return r.text(); });
+      }
+      throw e;
+    });
+    return inflight[key];
+  }
+
+  // ── 목록 ──────────────────────────────────────────────────
+  function books() {
+    if (bookCat) return Promise.resolve(bookCat);
+    return getText(CONF.FILES.books).then(function (t) {
+      var j = JSON.parse(t);
+      bookCat = { count: j.count, pages: j.pages, notebooks: j.notebooks, v: j.v, list: j.books };
+      return bookCat;
+    });
+  }
+  function songs() {
+    if (songCat) return Promise.resolve(songCat);
+    return getText(CONF.FILES.songs).then(function (t) {
+      var j = JSON.parse(t);
+      songCat = { count: j.count, scores: j.scores, paces: j.paces, tags: j.tags, list: j.songs };
+      return songCat;
+    });
+  }
+  function checklistText() {
+    if (checklist !== null) return Promise.resolve(checklist);
+    return getText(CONF.FILES.checklist).then(function (t) { checklist = t; return t; })
+      .catch(function () { checklist = ''; return ''; });
+  }
+
+  /** 앱 설정(제미나이 키) — 동주 님 드라이브의 비공개 파일에서 읽는다 */
+  function appSettings() {
+    return getText(CONF.FILES.settings).then(function (t) { return JSON.parse(t) || {}; })
+      .catch(function () { return {}; });
+  }
+
+  // ── 책 본문 ────────────────────────────────────────────────
+  var PAGE_RE = /---\s*\[p\.(\d+)\]\s*---/g;
+
+  function parsePages(txt) {
+    var re = /---\s*\[p\.(\d+)\]\s*---/g, m, marks = [];
+    while ((m = re.exec(txt))) marks.push([m.index, m[0].length, parseInt(m[1], 10)]);
+    var arr = [];
+    if (!marks.length) return [{ n: 1, t: txt }];
+    for (var i = 0; i < marks.length; i++) {
+      var s = marks[i][0] + marks[i][1];
+      var e = (i + 1 < marks.length) ? marks[i + 1][0] : txt.length;
+      arr.push({ n: marks[i][2], t: txt.slice(s, e).replace(/^\s*\n/, '') });
+    }
+    return arr;
+  }
+
+  function keepTxt(id, pages) {
+    TXT[id] = { pages: pages, at: Date.now() };
+    TXT_ORDER = TXT_ORDER.filter(function (x) { return x !== id; });
+    TXT_ORDER.push(id);
+    while (TXT_ORDER.length > 3) { delete TXT[TXT_ORDER.shift()]; }
+  }
+
+  // 책 한 권의 본문 쪽들. 동주 님 드라이브의 _OCR.txt / _TXT.txt 파일 하나를 받아 쪼갠다.
+  function bookPages(id) {
+    if (TXT[id]) return Promise.resolve(TXT[id].pages);
+    if (inflight['b' + id]) return inflight['b' + id];
+    inflight['b' + id] = drive('/files/' + encodeURIComponent(id), { alt: 'media', supportsAllDrives: true })
+      .then(function (r) {
+        var cl = parseInt(r.headers.get('content-length') || '0', 10);
+        if (cl > 40 * 1024 * 1024) throw new Error('책 파일이 너무 큽니다');
+        return r.text();
+      })
+      .then(function (t) {
+        var pages = parsePages(t);
+        keepTxt(id, pages);
+        delete inflight['b' + id];
+        return pages;
+      })
+      .catch(function (e) { delete inflight['b' + id]; throw e; });
+    return inflight['b' + id];
+  }
+
+  function bookMeta(id) {
+    return books().then(function (c) {
+      for (var i = 0; i < c.list.length; i++) if (c.list[i].i === id) return c.list[i];
+      return null;
+    });
+  }
+
+  function slim(p) { return [p.n, p.t.length > 9000 ? p.t.slice(0, 9000) : p.t]; }
+
+  // ── 악보 그림 ──────────────────────────────────────────────
+  function score(id) {
+    if (SCOREMAP[id]) return Promise.resolve({ url: SCOREMAP[id] });
+    var key = 'https://seojae.local/score/' + id;
+    return caches.open(SCORE_CACHE).then(function (c) {
+      return c.match(key).then(function (hit) { return hit; }).catch(function () { return null; });
+    }).then(function (hit) {
+      if (hit) return hit;
+      return drive('/files/' + encodeURIComponent(id), { alt: 'media', supportsAllDrives: true }).then(function (r) {
+        return r.blob().then(function (b) {
+          var res = new Response(b, { headers: { 'Content-Type': r.headers.get('content-type') || 'image/png', 'Content-Length': b.size } });
+          return caches.open(SCORE_CACHE).then(function (c) {
+            return c.put(key, res.clone()).catch(function () {}).then(function () { return res; });
+          });
+        });
+      });
+    }).then(function (res) {
+      return res.blob().then(function (b) {
+        var url = URL.createObjectURL(b);
+        SCOREMAP[id] = url;
+        return { url: url };
+      });
+    });
+  }
+
+  // ── UI가 부르는 함수들 (예전 서버 api와 같은 이름) ────────────
+  var API = {
+    boot: function () {
+      return books().then(function (c) {
+        return {
+          count: c.count, pages: c.pages, notebooks: c.notebooks, v: c.v,
+          books: c.list.map(function (x) { return [x.i, x.t, x.p, x.n, x.f, x.g]; })
+        };
+      });
+    },
+
+    bookOpen: function (id) {
+      return Promise.all([bookPages(id), bookMeta(id)]).then(function (a) {
+        var pg = a[0], meta = a[1];
+        return {
+          id: id, total: pg.length, last: pg.length ? pg[pg.length - 1].n : 0,
+          title: meta ? meta.t : '', pages: pg.slice(0, 30).map(slim)
+        };
+      });
+    },
+
+    bookChunk: function (id, fromIdx, count) {
+      return bookPages(id).then(function (pg) {
+        var a = Math.max(0, fromIdx | 0), b = Math.min(pg.length, a + (count || 40));
+        return { pages: pg.slice(a, b).map(slim), total: pg.length };
+      });
+    },
+
+    bookSearch: function (id, q) {
+      if (!q) return Promise.resolve({ hits: [] });
+      return bookPages(id).then(function (pg) {
+        var hits = [], needle = String(q).toLowerCase();
+        for (var i = 0; i < pg.length && hits.length < 60; i++) {
+          var t = pg[i].t || '', pos = t.toLowerCase().indexOf(needle);
+          if (pos >= 0) hits.push({ n: pg[i].n, i: i, s: t.slice(Math.max(0, pos - 40), pos + 80).replace(/\s+/g, ' ') });
+        }
+        return { hits: hits };
+      });
+    },
+
+    bookToc: function (id) {
+      var TOC_RE = /^(?:제\s*\d+\s*[장부편절강과](?:[^가-힣].*)?|[1-9]\d?\s*장(?:\s+.*|:.*|$)|(?:서론|머리말|들어가는\s*말|추천사|일러두기|차례|목차|결론|참고문헌|색인)(?:\s.*)?|(?:PART|CHAPTER|Chapter)\s+[0-9IVX]+.*|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.\s+\S.*|(?:[1-9]|[1-4]\d)\.\s+[가-힣A-Za-z"'‘“].{2,45})$/;
+      return bookPages(id).then(function (pg) {
+        var items = [], seen = {}, tocPages = [];
+        for (var i = 0; i < pg.length; i++) {
+          var txt = String(pg[i].t || ''), n = pg[i].n;
+          if (i < 25 && tocPages.length < 4 && /목차|차례|목 차|차 례|CONTENTS|Contents/.test(txt)) tocPages.push({ i: i, n: n });
+          if (items.length >= 120) continue;
+          var lines = txt.split(/\r?\n/);
+          for (var j = 0; j < lines.length; j++) {
+            var s = lines[j].trim();
+            if (s.length < 2 || s.length > 60) continue;
+            if (!TOC_RE.test(s)) continue;
+            var key = n + '|' + s.slice(0, 20);
+            if (seen[key]) continue;
+            seen[key] = 1;
+            items.push({ i: i, n: n, t: s });
+            break;
+          }
+        }
+        if (items.length < 5 && pg.length) {
+          var step = Math.max(10, Math.floor(pg.length / 12));
+          for (var k = 0; k < pg.length; k += step) {
+            var ls = String(pg[k].t || '').split(/\r?\n/), first = '';
+            for (var q = 0; q < ls.length; q++) { var l = ls[q].trim(); if (l.length >= 4) { first = l.slice(0, 48); break; } }
+            if (first) items.push({ i: k, n: pg[k].n, t: first });
+          }
+          items.sort(function (a, b) { return a.i - b.i; });
+        }
+        return { id: id, total: pg.length, tocPages: tocPages, items: items };
+      });
+    },
+
+    songs: function () {
+      return songs().then(function (c) {
+        return {
+          count: c.count, scores: c.scores, paces: c.paces, tags: c.tags,
+          songs: c.list.map(function (x) {
+            return [x.n, x.c, x.h, x.a, (x.k || []).join(','), x.p, (x.t || []).join(','), x.hc, x.hs, (x.sc || []).length];
+          })
+        };
+      });
+    },
+
+    songDetail: function (idx) {
+      return songs().then(function (c) {
+        var s = c.list[idx];
+        if (!s) throw new Error('곡을 찾지 못했습니다');
+        return { n: s.n, c: s.c, h: s.h, a: s.a, p: s.p, t: s.t, hc: s.hc, hs: s.hs, sc: s.sc, i: idx };
+      });
+    },
+
+    score: score,
+
+    aiRun: function (kind, passage) { return S.AI.run(kind, passage); },
+    aiFollow: function (passage, q, prev) { return S.AI.follow(passage, q, prev); }
+  };
+
+  S.API = API;
+  S.Data = {
+    books: books, songs: songs, bookPages: bookPages, bookMeta: bookMeta,
+    checklist: checklistText, appSettings: appSettings, findId: findId, getText: getText
+  };
+})();
