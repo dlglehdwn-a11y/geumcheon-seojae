@@ -500,7 +500,7 @@
   }
 
   function showSrcShell(want){
-    SRC.page = Math.min(Math.max(1, want), SRC.numPages || 1);
+    SRC.page = SRC.numPages ? Math.min(Math.max(1, want), SRC.numPages) : Math.max(1, want);
     SRC.zoom = 1; SRC.renderTask = null; SRC.lastW = 0;
     $('#srcModal').hidden = false;
     navPush('srcpdf');
@@ -1101,7 +1101,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-18.7';
+  window.__APP_BUILD = '2026-12-18.8';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){
