@@ -3,19 +3,21 @@
  * 서재 목록·책 본문·악보·원본 PDF 바이트·AI 응답은 구글 드라이브/제미나이에서 매번 새로 받으므로
  * 여기 저장하지 않는다(로그인한 계정의 자료는 기기에 남기지 않는 것이 원칙).
  *
- * 판을 올릴 때는 반드시 VERSION을 올린다. 설치가 끝나면 skipWaiting()으로
- * 새 워커를 바로 활성화하고(클라이언트는 index.html의 controllerchange에서 한 번 새로고침),
- * activate에서 옛 캐시를 지우고 clients.claim()으로 열린 화면을 즉시 넘겨받는다.
+ * 판을 올릴 때는 반드시 VERSION과 index.html의 ?v= 번호를 함께 올린다.
+ * - install: 모든 껍데기를 HTTP 캐시를 건너뛰고(cache: 'reload') 새로 받아 캐시한 뒤
+ *   skipWaiting()으로 새 워커를 바로 활성화한다.
+ * - activate: 옛 판 캐시를 지우고 clients.claim()으로 열린 화면을 즉시 넘겨받는다.
+ * - index.html: controllerchange가 오면 한 번 새로고침해 새 판을 바로 보여 준다.
  */
-const VERSION = 'seojae-v7';
+const VERSION = 'seojae-v8';
 const SHELL = [
   './',
   './index.html',
-  './config.js',
-  './js/auth.js',
-  './js/data.js',
-  './js/ai.js',
-  './js/app.js',
+  './config.js?v=8',
+  './js/auth.js?v=8',
+  './js/data.js?v=8',
+  './js/ai.js?v=8',
+  './js/app.js?v=8',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -68,7 +70,10 @@ const SHELL = [
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(VERSION)
-      .then((c) => c.addAll(SHELL))
+      .then((c) => Promise.all(SHELL.map((u) =>
+        fetch(new Request(u, { cache: 'reload' }))
+          .then((res) => { if (!res.ok) throw new Error('shell ' + u + ' ' + res.status); return c.put(u, res); })
+      )))
       .then(() => self.skipWaiting())
   );
 });
@@ -98,10 +103,10 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (!isShell(url)) return;                       // 구글 API 요청은 손대지 않는다
 
-  // 화면(HTML)은 네트워크 우선 — 새 판이 올라오면 바로 보이게
+  // 화면(HTML)은 네트워크 우선 — HTTP 캐시도 건너뛰어 새 판 HTML을 바로 받는다
   if (req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') >= 0) {
     e.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-store', credentials: 'same-origin' })
         .then((res) => {
           const copy = res.clone();
           caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {});
