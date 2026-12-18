@@ -266,7 +266,35 @@
       $('#rdBody').innerHTML = '<div style="padding:30px;color:var(--ink2)">'+esc(e.message)+'</div>';
     });
   }
-  function fmtPage(t){ return esc(t).replace(/\[p\.(\d+)\]/g, '<span class="cite">[p.$1]</span>'); }
+  function reflowText(raw){
+    var s = String(raw || '').replace(/\r\n?/g, '\n');
+    var lines = s.split('\n');
+    var out = [], buf = '';
+    var headRe = /^(제\s*\d+\s*[장절편과부]|PART\s+\d|CHAPTER\s+\d|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.|[0-9]{1,3}\.\s|[가-힣]\.\s|[①-⑳•·▪▫▶▷\-*]\s|\(?\d+\)\s|서론|머리말|목차|차례|결론|참고문헌|각주|주석)/i;
+    var endRe = /[.?!。…”’"')\]]:]$/;
+    function flush(){ if(buf){ out.push(buf); buf = ''; } }
+    for(var i=0; i<lines.length; i++){
+      var line = lines[i].replace(/\s+/g, ' ').trim();
+      if(!line){ flush(); continue; }
+      if(!buf){ buf = line; if(line.length < 36 && headRe.test(line)) flush(); continue; }
+      if(headRe.test(line)){
+        flush(); buf = line; continue;
+      }
+      if(endRe.test(buf) && buf.length < 28){
+        flush(); buf = line; continue;
+      }
+      var prevLast = buf.split(' ').pop() || '';
+      var nextFirst = line.split(' ')[0] || '';
+      var joinNoSpace = (
+        /[가-힣]$/.test(prevLast) && /^[가-힣]/.test(nextFirst) &&
+        (prevLast.length === 1 || /^[다라요며고서니야지][.,?!]?$/.test(nextFirst) || (/^[은는이가을를의로와과도만]$/.test(nextFirst.charAt(0)) && nextFirst.length <= 2))
+      );
+      buf += (joinNoSpace ? '' : ' ') + line;
+    }
+    flush();
+    return out.join('\n\n');
+  }
+  function fmtPage(t){ return esc(reflowText(t)).replace(/\[p\.(\d+)\]/g, '<span class="cite">[p.$1]</span>'); }
   function renderPage(){
     var p = R.pages[R.idx];
     if(!p){ ensure(R.idx); $('#rdBody').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)">쪽을 불러오는 중…</div>'; return; }
@@ -1101,7 +1129,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-18.8';
+  window.__APP_BUILD = '2026-12-18.9';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){
