@@ -349,7 +349,7 @@
         var self = this;
         var last = Math.min(size - 1, end - 1);
         if(last < begin){ self.onDataRange(begin, new Uint8Array(0)); return; }
-        S.Data.pdfRange(pdfId, begin, last).then(function(u8){
+        SEOJAE.Data.pdfRange(pdfId, begin, last).then(function(u8){
           if(self._aborted) return;
           self.onDataRange(begin, u8);
         }).catch(function(err){
@@ -434,11 +434,11 @@
     var cv = $('#srcCanvas'); cv.style.display = 'none'; cv.style.width = '';
     updateSrcUi();
     srcMsg('loading', '원본 PDF를 여는 중…');
-    var idp = SRC.pdfId ? Promise.resolve(SRC.pdfId) : S.Data.findId(SRC.title + '.pdf');
+    var idp = SRC.pdfId ? Promise.resolve(SRC.pdfId) : SEOJAE.Data.findId(SRC.title + '.pdf');
     idp.then(function(pid){
       if(oid !== SRC.openId) return null;
       SRC.pdfId = pid; updateSrcUi();
-      return Promise.all([ensurePdfJs(), S.Data.pdfInfo(pid), S.Data.pdfRange(pid, 0, 0)]).then(function(a){
+      return Promise.all([ensurePdfJs(), SEOJAE.Data.pdfInfo(pid), SEOJAE.Data.pdfRange(pid, 0, 0)]).then(function(a){
         if(oid !== SRC.openId) return null;
         SRC.size = parseInt((a[1] && a[1].size) || '0', 10);
         if(!SRC.size) throw new Error('원본 PDF 크기를 확인하지 못했습니다');
@@ -965,6 +965,6 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-18.3';
+  window.__APP_BUILD = '2026-12-18.4';
   SEOJAE.Auth.init(startApp);
 })();
