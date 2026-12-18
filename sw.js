@@ -3,7 +3,7 @@
  * 서재 목록·책 본문·악보·AI 응답은 구글 드라이브/제미나이에서 매번 새로 받으므로
  * 여기 저장하지 않는다(로그인한 계정의 자료는 기기에 남기지 않는 것이 원칙).
  */
-const VERSION = 'seojae-v5';
+const VERSION = 'seojae-v6';
 const SHELL = [
   './',
   './index.html',
