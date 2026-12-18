@@ -1,6 +1,13 @@
 /* 금천 사역서재 — 구글 로그인 (Google Identity Services, 토큰 방식)
  * 서버가 없다. 로그인한 계정의 드라이브 자료를 브라우저에서 직접 읽는다.
  * 토큰은 이 기기에만(1시간) 저장되고, 코드·저장소에는 아무 비밀도 없다.
+ *
+ * v12 — 토큰이 만료(1시간)됐거나 드라이브가 401을 주면
+ *   1) 먼저 requestAccessToken({ prompt: '' })로 무음 갱신을 1회 시도하고(Auth.refresh)
+ *   2) 성공하면 부른 쪽(data.js)이 원래 요청을 그대로 다시 보낸다.
+ *   3) 무음 갱신이 막히면 Auth.refresh 가 code:'AUTH' 오류를 던지고, 화면이
+ *      "구글 로그인이 만료됐어요" + [다시 로그인하기] 버튼을 띄운다.
+ *      버튼은 Auth.reauth() — 무음을 한 번 더 시도하고, 막히면 계정 선택 창으로 이어 간다.
  */
 (function () {
   'use strict';
@@ -14,9 +21,18 @@
   var state = { at: '', exp: 0, email: LSget('seojae.email') || '' };
   var readyCb = null;
   var signingIn = false;
+  var pendingReq = null;   // 지금 GIS에 보낸 토큰 요청 하나
+  var refreshP = null;     // 진행 중인 무음 갱신(같은 요청은 합친다)
 
   function LSget(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function LSset(k, v) { try { v == null ? localStorage.setItem(k, '') : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  function authError(cause) {
+    var e = new Error('구글 로그인이 만료됐어요');
+    e.code = 'AUTH';
+    if (cause) e.cause = cause;
+    return e;
+  }
 
   function loadGis() {
     if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve();
@@ -26,7 +42,7 @@
       s.src = 'https://accounts.google.com/gsi/client';
       s.async = true; s.defer = true;
       s.onload = function () { res(); };
-      s.onerror = function () { rej(new Error('구글 로그인 모듈을 불러오지 못했습니다')); };
+      s.onerror = function () { gisLoading = null; rej(new Error('구글 로그인 모듈을 불러오지 못했습니다')); };
       document.head.appendChild(s);
     });
     return gisLoading;
@@ -82,25 +98,60 @@
         client_id: CONF.CLIENT_ID,
         scope: CONF.SCOPES,
         callback: function () {},
-        error_callback: function (err) { if (state._rej) state._rej(err || { type: 'popup_failed_to_open' }); }
+        error_callback: function (err) {
+          var p = pendingReq; pendingReq = null;
+          if (p) p.rej(err || { type: 'popup_failed_to_open' });
+        }
       });
     });
   }
 
-  function request(prompt) {
+  // GIS에 토큰 요청. opts 는 requestAccessToken 에 그대로 넘긴다.
+  //   { prompt: '' }        → 무음 갱신(창 없이)
+  //   {} / { prompt:'select_account' } → 계정 선택·동의 창
+  function callTokenClient(opts) {
     return ensureClient().then(function () {
       return new Promise(function (res, rej) {
+        pendingReq = { res: res, rej: rej };
         tokenClient.callback = function (tok) {
-          if (!tok || tok.error) { rej(new Error(tok && tok.error ? tok.error : '로그인이 취소되었습니다')); return; }
-          res(tok);
+          var p = pendingReq; pendingReq = null;
+          if (!p) return;
+          if (!tok || tok.error) { p.rej(new Error(tok && tok.error ? tok.error : '로그인이 취소되었습니다')); return; }
+          p.res(tok);
         };
-        state._rej = rej;
         try {
-          tokenClient.requestAccessToken(prompt ? { prompt: prompt } : {});
+          tokenClient.requestAccessToken(opts || {});
         } catch (e) {
+          pendingReq = null;
           rej(e);
         }
       });
+    });
+  }
+
+  // 사용자가 직접 로그인 버튼을 누를 때 (계정 선택·동의 창)
+  function request(prompt) {
+    return callTokenClient(prompt ? { prompt: prompt } : {});
+  }
+
+  // 무음 토큰 갱신: 창 없이 requestAccessToken({ prompt: '' })
+  function requestSilent() {
+    return callTokenClient({ prompt: '' });
+  }
+
+  // 받은 토큰을 저장하고 계정을 확인한다
+  function acceptToken(tok) {
+    return fetchEmail(tok.access_token).then(function (email) {
+      if (!allowed(email)) {
+        var msg = '이 계정(' + (email || '알 수 없음') + ')에는 서재가 열리지 않습니다.\n동주 님 계정으로 다시 시도해 주세요.';
+        try { window.google.accounts.oauth2.revoke(tok.access_token, function () {}); } catch (e) {}
+        var e2 = new Error(msg); e2.code = 'ACCOUNT'; throw e2;
+      }
+      saveToken(tok, email || state.email);
+      hideGate();
+      var who = ui('#who');
+      if (who) who.textContent = state.email;
+      return state.at;
     });
   }
 
@@ -110,17 +161,7 @@
     var btn = ui('#gateBtn');
     if (btn) { btn.disabled = true; btn.textContent = '구글 계정 확인 중…'; }
     return request(prompt === undefined ? '' : prompt).then(function (tok) {
-      return fetchEmail(tok.access_token).then(function (email) {
-        if (!allowed(email)) {
-          var msg = '이 계정(' + (email || '알 수 없음') + ')에는 서재가 열리지 않습니다.\n동주 님 계정으로 다시 시도해 주세요.';
-          showGate(msg);
-          try { window.google.accounts.oauth2.revoke(tok.access_token, function () {}); } catch (e) {}
-          throw new Error(msg);
-        }
-        saveToken(tok, email);
-        hideGate();
-        var who = ui('#who');
-        if (who) who.textContent = email;
+      return acceptToken(tok).then(function () {
         signingIn = false;
         if (btn) { btn.disabled = false; btn.textContent = '구글 계정으로 열기'; }
         if (readyCb) { var cb = readyCb; readyCb = null; cb(); }
@@ -148,7 +189,7 @@
         hideGate();
         readyCb = null;
         cb();
-        // 곧 만료되면 조용히 새 토큰을 받아 둔다
+        // 곧 만료되면 조용히 새 토큰을 받아 둔다(실패해도 앱은 그대로 쓴다)
         if (state.exp - Date.now() < 6 * 60 * 1000) Auth.refresh().catch(function () {});
         return;
       }
@@ -158,21 +199,44 @@
       if (b) { b.disabled = false; b.textContent = '구글 계정으로 열기'; }
     },
 
-    /** 요청에 쓸 토큰. 없으면 로그인 화면을 띄우고 AUTH 오류를 던진다 */
-    token: function () {
-      if (state.at && state.exp > Date.now()) return state.at;
-      showGate('로그인이 만료되었습니다. 다시 열어 주세요.');
-      var e = { code: 'AUTH', message: '로그인이 필요합니다' };
-      throw e;
+    /** 지금 요청에 쓸 수 있는 토큰인지 (만료됐으면 false) */
+    valid: function () {
+      return !!(state.at && state.exp > Date.now() + 3000);
     },
 
-    /** 조용히 새 토큰 받기(사용자 손 안 대고) */
-    refresh: function () {
-      return request('').then(function (tok) {
-        return fetchEmail(tok.access_token).then(function (email) {
-          saveToken(tok, email || state.email);
-          return state.at;
-        });
+    /** 요청에 쓸 토큰. 만료됐으면 code:'AUTH' 오류를 던진다(화면은 data.js 가 잡아 안내를 띄운다) */
+    token: function () {
+      if (state.at && state.exp > Date.now()) return state.at;
+      throw authError('expired');
+    },
+
+    /** 조용히 새 토큰 받기 — requestAccessToken({ prompt: '' }) 1회.
+     *  실패하면 code:'AUTH' 오류로 거절한다. 같은 시점의 여러 요청은 하나로 합친다.
+     *  force=true 이면 저장된 만료 시각과 상관없이 Google에 새 토큰을 요청한다(401 응답 뒤). */
+    refresh: function (force) {
+      if (refreshP) return refreshP;
+      if (!force && state.at && state.exp > Date.now() + 5000) return Promise.resolve(state.at);
+      refreshP = requestSilent().then(function (tok) {
+        return acceptToken(tok);
+      }).then(function (at) {
+        refreshP = null;
+        return at;
+      }, function (err) {
+        refreshP = null;
+        if (err && err.code === 'ACCOUNT') throw err;
+        throw authError(err);
+      });
+      return refreshP;
+    },
+
+    /** [다시 로그인하기] 버튼: 사용자 동작 안에서 부른다.
+     *  무음 갱신을 한 번 더 시도하고, 막히면 계정 선택 창을 띄워 토큰을 받아 온다. */
+    reauth: function () {
+      return requestSilent().then(function (tok) {
+        return acceptToken(tok);
+      }).catch(function (err) {
+        if (err && err.code === 'ACCOUNT') throw err;
+        return request('select_account').then(function (tok) { return acceptToken(tok); });
       });
     },
 
@@ -189,7 +253,10 @@
       if (e) e.textContent = '구글 계정으로 열면 서재가 열립니다.';
     },
 
-    email: function () { return state.email; }
+    email: function () { return state.email; },
+
+    /** 진단용 — 밖에서는 읽기만 */
+    state: function () { return { email: state.email, exp: state.exp, hasToken: !!state.at, valid: !!(state.at && state.exp > Date.now()) }; }
   };
 
   S.Auth = Auth;

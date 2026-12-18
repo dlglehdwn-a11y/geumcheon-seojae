@@ -28,7 +28,7 @@ GitHub Pages에서 앱 껍데기만 내려받고, 서재 자료는 **동주 님 
 
 ```
 index.html   화면(HTML·CSS)
-js/auth.js   구글 로그인 (Google Identity Services, 드라이브 읽기 전용)
+js/auth.js   구글 로그인 (Google Identity Services, 드라이브 읽기 전용) — 토큰(1시간) 만료 시 무음 갱신, 막히면 [다시 로그인하기]
 js/data.js   드라이브 REST API — 서재 목록·책 본문·악보
 js/ai.js     성경 연구 AI (발췌·프롬프트·제미나이 호출)
 js/app.js    화면 동작

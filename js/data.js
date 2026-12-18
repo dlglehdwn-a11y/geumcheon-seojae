@@ -20,20 +20,51 @@
   function LSget(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function LSset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-  function authHeader() {
-    return { Authorization: 'Bearer ' + S.Auth.token() };
+  function authError(cause) {
+    var e = new Error('구글 로그인이 만료됐어요');
+    e.code = 'AUTH';
+    if (cause) e.cause = cause;
+    return e;
+  }
+
+  // 요청 전에 쓸 토큰 확보 — 만료됐으면 무음 갱신(requestAccessToken({prompt:''}))을 1회 시도한다
+  function ensureToken() {
+    var t = '';
+    try { t = S.Auth.token(); } catch (e) { t = ''; }
+    if (t) return Promise.resolve(t);
+    return S.Auth.refresh().catch(function (e) {
+      if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e;
+      throw authError(e);
+    });
+  }
+
+  // Authorization 를 붙여 fetch 하고, 401 이면 무음 갱신을 강제로 한 번 더 받아 같은 요청을 그대로 재시도한다.
+  // 갱신까지 실패하면 code:'AUTH' 오류 → 화면이 "구글 로그인이 만료됐어요" + [다시 로그인하기]를 띄운다.
+  function authedFetch(url, opts, forced) {
+    opts = opts || {};
+    return ensureToken().then(function (t) {
+      var o = {}, h = {};
+      for (var k in opts) o[k] = opts[k];
+      for (var hk in (opts.headers || {})) h[hk] = opts.headers[hk];
+      h.Authorization = 'Bearer ' + t;
+      o.headers = h;
+      return fetch(url, o);
+    }).then(function (r) {
+      if (r.status !== 401) return r;
+      try { if (r.body && r.body.cancel) r.body.cancel(); } catch (e) {}
+      if (forced) throw authError('401');
+      return S.Auth.refresh(true).catch(function (e) {
+        if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e;
+        throw authError(e);
+      }).then(function () {
+        return authedFetch(url, opts, true);
+      });
+    });
   }
 
   function drive(path, params) {
     var qs = params ? ('?' + new URLSearchParams(params).toString()) : '';
-    return fetch(API_ROOT + path + qs, { headers: authHeader() }).then(function (r) {
-      if (r.status === 401) {
-        return S.Auth.refresh().then(function () {
-          return fetch(API_ROOT + path + qs, { headers: authHeader() });
-        });
-      }
-      return r;
-    }).then(function (r) {
+    return authedFetch(API_ROOT + path + qs).then(function (r) {
       if (!r.ok) {
         return r.text().then(function (t) {
           var msg = '드라이브 응답 ' + r.status;
@@ -102,13 +133,13 @@
   function checklistText() {
     if (checklist !== null) return Promise.resolve(checklist);
     return getText(CONF.FILES.checklist).then(function (t) { checklist = t; return t; })
-      .catch(function () { checklist = ''; return ''; });
+      .catch(function (e) { if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e; checklist = ''; return ''; });
   }
 
   /** 앱 설정(제미나이 키) — 동주 님 드라이브의 비공개 파일에서 읽는다 */
   function appSettings() {
     return getText(CONF.FILES.settings).then(function (t) { return JSON.parse(t) || {}; })
-      .catch(function () { return {}; });
+      .catch(function (e) { if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e; return {}; });
   }
 
   // ── 책 본문 ────────────────────────────────────────────────
@@ -173,15 +204,7 @@
 
   function pdfRange(id, start, end) {          // [start, end] 포함 (byte)
     var url = API_ROOT + '/files/' + encodeURIComponent(id) + '?alt=media&supportsAllDrives=true';
-    var doFetch = function () {
-      return fetch(url, {
-        headers: { Authorization: 'Bearer ' + S.Auth.token(), Range: 'bytes=' + start + '-' + end }
-      });
-    };
-    return doFetch().then(function (r) {
-      if (r.status === 401) return S.Auth.refresh().then(doFetch);
-      return r;
-    }).then(function (r) {
+    return authedFetch(url, { headers: { Range: 'bytes=' + start + '-' + end } }).then(function (r) {
       if (r.status === 206) return r.arrayBuffer().then(function (b) { return new Uint8Array(b); });
       if (r.status === 200) {                  // 서버가 Range를 무시하고 전체를 보내려는 경우 — 바로 끊는다
         try { if (r.body && r.body.cancel) r.body.cancel(); } catch (e) {}

@@ -10,6 +10,49 @@
   var toastT;
   function toast(msg){ var t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove('on');},1800); }
 
+  // ══════════ 로그인 만료 안내 (v12) ══════════
+  // 1시간 토큰이 만료되면 data.js 가 먼저 무음 갱신(requestAccessToken({prompt:''}))을 시도한다.
+  // 그것도 막히면 code:'AUTH' 오류가 올라오고, 화면의 그 자리에
+  //   "구글 로그인이 만료됐어요" + [다시 로그인하기] 버튼을 띄워 뒤로 나갔다 오지 않아도 되게 한다.
+  // 버튼을 누르면 Auth.reauth() 로 토큰을 다시 받고 retry() 로 하던 일을 바로 이어 간다.
+  function isAuthErr(e){ return !!(e && (e.code === 'AUTH' || e.code === 'ACCOUNT')); }
+  function authExpiredHtml(msg){
+    var sub = (msg && msg !== '구글 로그인이 만료됐어요')
+      ? esc(msg)
+      : '1시간이 지나 구글 로그인이 풀렸어요.<br>아래 버튼을 누르면 이어서 바로 열어 드립니다.';
+    return '<div class="auth-exp">'+
+      '<div class="auth-ic">🔒</div>'+
+      '<b>구글 로그인이 만료됐어요</b>'+
+      '<p>'+sub+'</p>'+
+      '<button type="button" class="auth-btn">다시 로그인하기</button>'+
+      '<p class="auth-sub" hidden></p>'+
+    '</div>';
+  }
+  function showAuthExpired(el, retry, msg){
+    if(!el) return;
+    if(el.hidden) el.hidden = false;
+    el.innerHTML = authExpiredHtml(msg);
+    var btn = el.querySelector('.auth-btn');
+    var sub = el.querySelector('.auth-sub');
+    if(!btn) return;
+    btn.onclick = function(){
+      btn.disabled = true; btn.textContent = '구글 로그인 확인 중…';
+      if(sub){ sub.hidden = true; sub.textContent = ''; }
+      var p = (window.SEOJAE && SEOJAE.Auth && SEOJAE.Auth.reauth)
+        ? SEOJAE.Auth.reauth()
+        : Promise.reject(new Error('로그인 모듈이 없습니다'));
+      Promise.resolve(p).then(function(){
+        btn.textContent = '여는 중…';
+        try { retry(); } catch(e){}
+      }).catch(function(err){
+        btn.disabled = false; btn.textContent = '다시 로그인하기';
+        var m = (err && (err.type || err.message || err.error)) || '로그인하지 못했습니다';
+        if(/popup|blocked/i.test(String(m))) m = '로그인 창이 막혔어요. 팝업을 허용한 뒤 다시 눌러 주세요.';
+        if(sub){ sub.hidden = false; sub.textContent = '다시 로그인하지 못했어요 — ' + m; }
+      });
+    };
+  }
+
   // ══════════ 폰 뒤로가기(히스토리) ══════════
   // 겹쳐 열린 화면(서재 → 리더 → 목차/책 안 검색, 찬양 → 악보)을 뒤로가기로 한 겹씩 닫는다.
   // Apps Script 샌드박스 iframe에서는 pushState(state, url)처럼 경로를 넘기면 SecurityError가 나므로
@@ -214,6 +257,12 @@
       paintStar();
       if(R.idx > 0) ensure(Math.max(0, R.idx - 5)); else renderPage();
     }).catch(function(e){
+      if(isAuthErr(e)){
+        $('#rdTitle').textContent = '로그인이 만료됐어요';
+        $('#rdSub').textContent = '';
+        showAuthExpired($('#rdBody'), function(){ openBook(id, startIdx || 0); }, e.code === 'ACCOUNT' ? e.message : '');
+        return;
+      }
       $('#rdBody').innerHTML = '<div style="padding:30px;color:var(--ink2)">'+esc(e.message)+'</div>';
     });
   }
@@ -243,7 +292,12 @@
       R.loading = false;
       if(!R.pages[R.idx]) { R.idx = from; }
       renderPage();
-    }).catch(function(){ R.loading = false; });
+    }).catch(function(e){
+      R.loading = false;
+      if(isAuthErr(e)){
+        showAuthExpired($('#rdBody'), function(){ ensure(from); }, e.code === 'ACCOUNT' ? e.message : '');
+      }
+    });
   }
   function gotoIdx(i){
     if(i<0) i=0; if(i>R.total-1) i=R.total-1;
@@ -298,12 +352,18 @@
     navPush('toc');
     var c = TOC[R.id];
     if(c){ renderToc(c); return; }
+    loadToc();
+  }
+  function loadToc(){
+    if(!R.id) return;
     $('#tocChips').hidden = true; $('#tocChips').innerHTML = '';
     $('#tocList').innerHTML = '<div class="toc-empty">책에서 목차와 장 제목을 찾고 있습니다…</div>';
-    call('bookToc', [R.id]).then(function(d){
-      TOC[R.id] = d;
-      if(!$('#tocBack').hidden) renderToc(d);
+    var id = R.id;
+    call('bookToc', [id]).then(function(d){
+      TOC[id] = d;
+      if(!$('#tocBack').hidden && R.id === id) renderToc(d);
     }).catch(function(e){
+      if(isAuthErr(e)){ showAuthExpired($('#tocList'), loadToc, e.code === 'ACCOUNT' ? e.message : ''); return; }
       $('#tocList').innerHTML = '<div class="toc-empty">목차를 불러오지 못했습니다 ('+esc(e.message||e)+').</div>';
     });
   }
@@ -414,6 +474,22 @@
     srcMsg('fallback', '<b>원본 PDF를 바로 띄우지 못했습니다.</b>' + (msg ? '<br>' + esc(msg) : ''), extra);
   }
 
+  // 원본 PDF 뷰어 안에서 로그인이 만료됐을 때 — 같은 자리에 [다시 로그인하기]를 띄우고 누르면 그 쪽을 다시 연다
+  function srcAuthExpired(retry, msg){
+    SRC.openId++; SRC.renderId++;
+    try { if(SRC.renderTask) SRC.renderTask.cancel(); } catch(e){}
+    SRC.renderTask = null;
+    srcDestroyDoc();
+    $('#srcCanvas').style.display = 'none';
+    $('#srcPageTotal').textContent = '—';
+    $('#srcPrev').disabled = true; $('#srcNext').disabled = true;
+    $('#srcSub').textContent = '구글 로그인이 만료됐어요';
+    srcMsg('none');
+    var el = $('#srcMsg');
+    el.hidden = false;
+    showAuthExpired(el, retry, msg);
+  }
+
   function hideSrcModal(){
     SRC.openId++; SRC.renderId++;
     try { if(SRC.renderTask) SRC.renderTask.cancel(); } catch(e){}
@@ -473,7 +549,11 @@
       });
     }).catch(function(e){
       if(oid !== SRC.openId) return;
-      if(e && e.code === 'AUTH') return;
+      if(isAuthErr(e)){
+        // 잠시 뒤 캡처한 페이지 번호로 그대로 다시 연다
+        srcAuthExpired(function(){ hideSrcModal(); openSource(SRC.page || want); }, e.code === 'ACCOUNT' ? e.message : '');
+        return;
+      }
       if(e && e.code === 'NORANGE') return srcFallback('이 환경의 드라이브 응답이 부분 읽기(Range)를 허용하지 않습니다.');
       srcFallback(e && e.message ? e.message : String(e || '알 수 없는 오류'));
     });
@@ -482,7 +562,10 @@
   function srcLoadDoc(pdfId, size, oid, bookId){
     var transport = makePdfTransport(pdfId, size, function(err){
       if(oid !== SRC.openId) return;
-      if(err && err.code === 'AUTH') return;
+      if(isAuthErr(err)){
+        srcAuthExpired(function(){ hideSrcModal(); openSource(SRC.page || 1); }, err.code === 'ACCOUNT' ? err.message : '');
+        return;
+      }
       srcFallback(err && err.message ? err.message : '원본을 읽지 못했습니다');
     });
     SRCDOC.transport = transport;
@@ -543,10 +626,12 @@
       }).catch(function(err){
         if(err && err.name === 'RenderingCancelledException') return;
         if(rid !== SRC.renderId) return;
+        if(isAuthErr(err)){ srcAuthExpired(function(){ hideSrcModal(); openSource(SRC.page || 1); }); return; }
         srcFallback(err && err.message ? err.message : '쪽을 그리지 못했습니다');
       });
     }).catch(function(err){
       if(rid !== SRC.renderId) return;
+      if(isAuthErr(err)){ srcAuthExpired(function(){ hideSrcModal(); openSource(SRC.page || 1); }); return; }
       srcFallback(err && err.message ? err.message : '쪽을 불러오지 못했습니다');
     });
   }
@@ -596,9 +681,7 @@
   });
 
 
-  $('#rdFindGo').onclick = function(){
-    var q = $('#rdFindQ').value.trim();
-    if(!q) return;
+  function doFind(q){
     $('#rdHits').innerHTML = '<div style="padding:8px;color:var(--ink3)">찾는 중…</div>';
     call('bookSearch', [R.id, q]).then(function(r){
       if(!r.hits.length){ $('#rdHits').innerHTML = '<div style="padding:8px;color:var(--ink3)">찾는 말이 없습니다.</div>'; return; }
@@ -606,7 +689,15 @@
         return '<button class="hit" data-i="'+h.i+'"><b>p.'+h.n+'</b>'+esc(h.s)+'</button>';
       }).join('');
       $$('#rdHits .hit').forEach(function(b){ b.onclick = function(){ gotoIdx(+b.dataset.i); navClose('find'); }; });
-    }).catch(function(e){ $('#rdHits').innerHTML = '<div style="padding:8px">'+esc(e.message)+'</div>'; });
+    }).catch(function(e){
+      if(isAuthErr(e)){ showAuthExpired($('#rdHits'), function(){ doFind(q); }, e.code === 'ACCOUNT' ? e.message : ''); return; }
+      $('#rdHits').innerHTML = '<div style="padding:8px">'+esc(e.message)+'</div>';
+    });
+  }
+  $('#rdFindGo').onclick = function(){
+    var q = $('#rdFindQ').value.trim();
+    if(!q) return;
+    doFind(q);
   };
 
   // ══════════ 찬양 ══════════
@@ -627,6 +718,7 @@
       renderKeyChips(); renderSongs();
     }).catch(function(e){
       S.loading = false;
+      if(isAuthErr(e)){ showAuthExpired($('#sgList'), loadSongs, e.code === 'ACCOUNT' ? e.message : ''); return; }
       $('#sgList').innerHTML = '<div class="empty">'+esc(e.message)+'</div>';
     });
   }
@@ -704,6 +796,7 @@
       $('#vwSub').textContent = meta.join(' · ') || '찬양';
       renderKeys(); renderScore();
     }).catch(function(e){
+      if(isAuthErr(e)){ showAuthExpired($('#vwBody'), function(){ openSong(idx); }, e.code === 'ACCOUNT' ? e.message : ''); return; }
       $('#vwBody').innerHTML = '<div class="ld">'+esc(e.message)+'</div>';
     });
   }
@@ -731,6 +824,7 @@
       call('score', [id]).then(function(r){
         V.cache[id] = r.url; img.src = r.url;
       }).catch(function(e){
+        if(isAuthErr(e)){ showAuthExpired($('#vwBody'), renderScore, e.code === 'ACCOUNT' ? e.message : ''); return; }
         img.alt = '악보를 불러오지 못했습니다';
         img.style.minHeight = '0'; img.style.padding = '30px'; img.style.fontSize='13px';
       });
@@ -858,28 +952,32 @@
     $('#aiEmpty').hidden = true;
   }
 
+  function runRoutine(kind, passage){
+    if(A.busy) { toast('지금 만들고 있습니다'); return; }
+    if(!passage){ toast('본문을 적어 주세요'); $('#aiPassage').focus(); return; }
+    LS.set('passage', passage);
+    A.kind = kind;
+    A.passage = passage;
+    rememberPassage(passage);
+    setBusy(true, '주석을 찾는 중');
+    $('#aiOut').hidden = true;
+    call('aiRun', [kind, passage]).then(function(r){
+      setBusy(false);
+      renderResult(r, A.kind, passage);
+    }).catch(function(e){
+      setBusy(false);
+      if(e && e.code === 'NOKEY'){ showErr('제미나이 키가 없습니다. 오른쪽 위 ⚙ 설정에서 넣어 주세요.'); openSettings(); $('#aiEmpty').hidden = false; return; }
+      if(isAuthErr(e)){
+        $('#aiErr').hidden = false;
+        showAuthExpired($('#aiErr'), function(){ runRoutine(kind, passage); }, e.code === 'ACCOUNT' ? e.message : '');
+        $('#aiEmpty').hidden = false; return;
+      }
+      showErr('만들지 못했습니다 — ' + (e && e.message ? e.message : e));
+      $('#aiEmpty').hidden = false;
+    });
+  }
   $$('#aiRoutines button').forEach(function(b){
-    b.onclick = function(){
-      if(A.busy) { toast('지금 만들고 있습니다'); return; }
-      var passage = $('#aiPassage').value.trim();
-      if(!passage){ toast('본문을 적어 주세요'); $('#aiPassage').focus(); return; }
-      LS.set('passage', passage);
-      A.kind = b.dataset.kind;
-      A.passage = passage;
-      rememberPassage(passage);
-      setBusy(true, '주석을 찾는 중');
-      $('#aiOut').hidden = true;
-      call('aiRun', [A.kind, passage]).then(function(r){
-        setBusy(false);
-        renderResult(r, A.kind, passage);
-      }).catch(function(e){
-        setBusy(false);
-        if(e && e.code === 'NOKEY'){ showErr('제미나이 키가 없습니다. 오른쪽 위 ⚙ 설정에서 넣어 주세요.'); openSettings(); $('#aiEmpty').hidden = false; return; }
-        if(e && e.code === 'AUTH'){ $('#aiEmpty').hidden = false; return; }
-        showErr('만들지 못했습니다 — ' + (e && e.message ? e.message : e));
-        $('#aiEmpty').hidden = false;
-      });
-    };
+    b.onclick = function(){ runRoutine(b.dataset.kind, $('#aiPassage').value.trim()); };
   });
   $('#aiAgain').onclick = function(){
     if(!A.kind) return;
@@ -916,6 +1014,11 @@
     }).catch(function(e){
       setBusy(false);
       if(e && e.code === 'NOKEY'){ openSettings(); return; }
+      if(isAuthErr(e)){
+        $('#aiErr').hidden = false;
+        showAuthExpired($('#aiErr'), function(){ $('#aiAsk').click(); }, e.code === 'ACCOUNT' ? e.message : '');
+        return;
+      }
       showErr('이어서 쓰지 못했습니다 — ' + (e && e.message ? e.message : e));
     });
   };
@@ -979,7 +1082,11 @@
     $('#hdSub').textContent = r.count.toLocaleString()+'권 · '+r.pages.toLocaleString()+'쪽 · 찬양 1,753곡';
     renderNBChips(); renderLib();
   }).catch(function(e){
-    if(e && e.code === 'AUTH') return;   // 로그인 화면이 대신 뜬다
+    if(isAuthErr(e)){
+      $('#hdSub').textContent = '로그인 만료';
+      showAuthExpired($('#libGrid'), startApp, e.code === 'ACCOUNT' ? e.message : '');
+      return;
+    }
     $('#libGrid').innerHTML = '<div class="empty" style="grid-column:1/-1">목록을 불러오지 못했습니다.<br>'+esc(e && e.message ? e.message : e)+'<br>잠시 뒤 새로고침해 주세요.</div>';
     $('#hdSub').textContent = '연결 오류';
   });
@@ -994,6 +1101,19 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-18.6';
+  window.__APP_BUILD = '2026-12-18.7';
+
+  // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
+  (function checkForAppUpdate(){
+    try {
+      if(!navigator.serviceWorker || !navigator.serviceWorker.getRegistration) return;
+      var upd = function(){
+        navigator.serviceWorker.getRegistration().then(function(r){ if(r && r.update) r.update(); }).catch(function(){});
+      };
+      upd();
+      document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') upd(); });
+    } catch(e){}
+  })();
+
   SEOJAE.Auth.init(startApp);
 })();

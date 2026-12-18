@@ -132,7 +132,11 @@
         return S.Data.bookPages(b.i).then(function (pg) {
           var hits = pageHits(pg, pas);
           if (hits.length && hits[0][0] >= 6) scored.push({ hits: hits, b: b, pg: pg });
-        }).catch(function () { /* 못 받은 책은 건너뛴다 */ })
+        }).catch(function (e) {
+          // 로그인이 만료됐으면 건너뛰지 말고 그대로 알린다(화면이 다시 로그인 안내를 띄운다)
+          if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e;
+          /* 못 받은 책은 건너뛴다 */
+        })
           .then(function () {
             if (Date.now() - started > 45000) return;   // 너무 오래 걸리면 지금까지 것으로
             return step();
@@ -247,7 +251,10 @@
       var k = (s && s.geminiKey) || local || '';
       if (k) keyCache = k;
       return k;
-    }).catch(function () { return local || ''; });
+    }).catch(function (e) {
+      if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e;
+      return local || '';
+    });
   }
 
   function setLocalKey(k) {
