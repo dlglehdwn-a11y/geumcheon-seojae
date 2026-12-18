@@ -289,11 +289,11 @@
   // ── 원어·OCR 본문 보정 (v16) ──
   // 드라이브 _TXT/_OCR 텍스트는 OCR 변환본이라 전각 문장부호, 장절 표기 사이 공백,
   // 줄 끝 하이픈, 소프트 하이픈이 섞여 있다. 원문을 바꾸지 않는 범위에서만 다듬는다.
-  // ── OCR 오독 보정 (v17) ──
+  // ── OCR 오독 보정 (v17, v18 전수 검사 986권 반영) ──
   // 표본 6권(526만 자) 실측: 영단어 속 한글·헬라 문자 삽입(Classi때, μbrary),
   // 한글 단어 끊김(요세 푸스, 하 나는, 사용 하는), 붙음(복음서와사도행전)이 반복된다.
   // 확실한 것만 표시 단계에서 고친다. 원문 토글(R.raw)에서는 적용하지 않는다.
-  var OCR_DICT = ('Classical Library edition Introduction Commentary Testament History Gospel Gospels Jesus Christ Paul Judaism Jewish Greek Roman World Studies Press University Cambridge Oxford London Theology Theological Biblical Bible Scripture Scriptures Church Ancient Israel Jerusalem Temple Kingdom Covenant Prophet Prophets Wisdom Literature Narrative Letters Epistle Epistles Romans Genesis Exodus Psalms Isaiah Jeremiah Ezekiel Daniel Matthew Mark Luke John Acts Revelation Apostle Apostles Christian Christianity Religion Religious Culture Cultural Social Political Economic Philosophy Philosophical Ethics Ethical Moral Spiritual Mission Ministry Pastor Pastoral Sermon Preaching Worship Prayer Faith Grace Salvation Redemption Resurrection Incarnation Trinity Doctrine Systematic Historical Critical Method Methods Interpretation Hermeneutics Exegesis Analysis Research Scholar Scholars Academic Journal Volume Volumes Series Revised Expanded Translation Translated Translator Editor Editors Author Authors Publisher Publishing Publications Book Books Text Texts Manuscript Manuscripts Scroll Scrolls Qumran Josephus Philo Tacitus Suetonius Whiston Loeb Hendrickson Eerdmans Zondervan Baker InterVarsity Fortress Westminster').split(' ');
+  var OCR_DICT = ('Classical Library edition Introduction Commentary Testament History Gospel Gospels Jesus Christ Paul Judaism Jewish Greek Roman World Studies Press University Cambridge Oxford London Theology Theological Biblical Bible Scripture Scriptures Church Ancient Israel Jerusalem Temple Kingdom Covenant Prophet Prophets Wisdom Literature Narrative Letters Epistle Epistles Romans Genesis Exodus Psalms Isaiah Jeremiah Ezekiel Daniel Matthew Mark Luke John Acts Revelation Apostle Apostles Christian Christianity Religion Religious Culture Cultural Social Political Economic Philosophy Philosophical Ethics Ethical Moral Spiritual Mission Ministry Pastor Pastoral Sermon Preaching Worship Prayer Faith Grace Salvation Redemption Resurrection Incarnation Trinity Doctrine Systematic Historical Critical Method Methods Interpretation Hermeneutics Exegesis Analysis Research Scholar Scholars Academic Journal Volume Volumes Series Revised Expanded Translation Translated Translator Editor Editors Author Authors Publisher Publishing Publications Book Books Text Texts Manuscript Manuscripts Scroll Scrolls Qumran Josephus Philo Tacitus Suetonius Whiston Loeb Hendrickson Eerdmans Zondervan Baker InterVarsity Fortress Westminster Rapids Grand Lord York David Jehovah Jehov Then Spirit They Yahweh This Peter Dios Calvin Moses Philadelphia Leipzig When Study Thomas Hebrew Word Theologie Judah Holy James What Ibid Sheffield Berlin Hebrews Leiden Bruce Augustine Egypt Idem Edinburgh Kirche Paris Therefore Corinthians Jacob Dogmatik Father Jews Studien William From Abraham Brown Geschichte King Society Life Samuel Martin Charles First There Summa That Freiburg Knox Clark Smith Porque Solomon Robert Early Rome American Murray Joseph Bavinck Neuen Chicago Stuttgart Marshall Alten Review Grove Thus Barrett Luther Tradition Lehre English Augustinus Dunn Some Version Aquinas Dictionary Theologia Harper Richard Hiphil Babylon House Zeitschrift Behold Ezra George Theologische Saul Amos Downers Jeremias Essays Nashville City Christi Main Amsterdam Ruprecht Psalm Entonces Brill Near Aaron These Prophecy Second Lehrbuch Jesu Deuteronomy Gentiles Minneapolis Mohr Cranfield Bultmann Wright Robinson Thou Ephesians Taylor Letter Kings Korea Black Green Vandenhoeck Driver Doubleday Carson Great Song Satan Israelites Block Barth Institutiones Beth Truth Christianae Enoch Univ Judges Timothy Davies Esther Verlag Hence Works Opera Evangelical Cross Adam Lewis Tell Literary Hebr Abingdon Idea Alexander Levites Testaments Apocalypse Fitzmyer Meaning Michel Simon Morris Because Philip Dodd Andr Structure Problem Piel Joshua Notes Schweizer Pharaoh Your Apoc Galatians Reformed Scott Gordon NovT Wenham Michael Macc Johannes Numbers System Niphal Atlanta Against Gottes Moab Anderson Death Jones Century Kampen Proverbs Today Light Loci International Divine Clarendon Keil After Neue Tyndale Background Walter Bauckham Mois Jonathan Ephraim People Criticism East Henry Karl Theol Their Eine Howard Message Miller Zimmerli According Pesch Edwards Paulus Land Form Zion Trans Princeton Latin Isaac France Philistines Gereformeerde With Meyer Pauline Aune Lake Institute Jordan Kaiser Thompson Macmillan Targum Fourth Revue Parables Here Grammar Ruth Schnackenburg Songs Metzger Eusebius Seminary Young Allen Leviticus Schmidt Leicester Story Catholic Benjamin Chrysostom Spicq Garden Weiss Dibelius Hodder Come Joab Titus Sanders Calvijn Commentaries Gnilka Hosea Presbyterian Delitzsch Other Israelite Noth Moule Christus Hughes America Hodge Hanson Herder Harvard Women Childs Collins Nelson Corpus Samaria Waco Werke Wolff Williams Neukirchen Edited Stephen Wilson Stott Irenaeus Robertson Leben Kelly Beasley Murphy Christians PauJ Stoughton Rudolph Baal Dogmengeschichte Mass Westcott Hist Lightfoot Friedrich Levi Chronicles Glaube Colossians Time Utrecht Schmid Gray Kuyper Biblica Good Philippians Jerome Power Beale Louisville Zechariah Love Council Migne Vitringa Neukirchener Banner Exegetical Egipto Theo Sententiarum Bernard Take Doctrina Saint Modern Johnson Manson Evans Yale Exposition Gerhard Handbuch Plummer Reading Glaubenslehre Watts Wherefore Schlier Even Moody Mount Joel Churches people because').split(' ');
   function isSubseq(a, b){
     var i = 0;
     for(var j = 0; j < b.length && i < a.length; j++) if(b[j] === a[i]) i++;
@@ -335,6 +335,10 @@
     s = s.replace(/Loeb\s+Classi\S*\s+lib\S*\s+edi\S*on/gi, 'Loeb Classical Library edition')
          .replace(/Loeb\s+Classical\s+\S*brary\s+edition/gi, 'Loeb Classical Library edition')
          .replace(/Loeb\s+Classical\s+Library\s+edi\S*on/gi, 'Loeb Classical Library edition');
+    // 전수 검사 빈출 오독(영어 구간): 야ople=people, 야cause=because
+    s = s.replace(/야ople/g, 'people').replace(/야cause/g, 'because')
+         .replace(/Commentaη/g,'Commentary').replace(/Testameηt/g,'Testament')
+         .replace(/Testameη(?![A-Za-z])/g,'Testament').replace(/Christiaη/g,'Christian');
     // 영단어 토큰 복원
     s = s.replace(/[A-Za-z\u0370-\u03FF][A-Za-z가-힣\u0370-\u03FF]*/g, repairLatinToken);
     // 한글 끊김 결합 — 고유명사·신학 용어(조사 앞일 때만)
@@ -367,7 +371,7 @@
   function wrapOrig(html){
     return String(html)
       // 추출 단계에서 깨진 원어 구간(괄호 안 기호 혼합) 표시 — 누르면 원본 PDF 쪽으로
-      .replace(/\([^()<>]{1,40}[~^`\\|{}][^()<>]{0,40}\)/g,
+      .replace(/\((?![\d\s:.,~\-절장편과부하상중]*\))[^()<>]{1,40}[~^`\\|{}][^()<>]{0,40}\)/g,
         '<span class="orig-broken" title="추출 과정에서 깨진 원어입니다. 눌러서 원본 PDF로 확인하세요">$&</span>')
       .replace(/([\u0590-\u05FF][\u0590-\u05FF\s\u05B0-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]*[\u0590-\u05FF]|[\u0590-\u05FF])/g,
         '<span class="orig-he" lang="he" dir="rtl">$1</span>')
@@ -1240,7 +1244,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-18.12';
+  window.__APP_BUILD = '2026-12-18.13';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){
