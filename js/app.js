@@ -289,6 +289,66 @@
   // ── 원어·OCR 본문 보정 (v16) ──
   // 드라이브 _TXT/_OCR 텍스트는 OCR 변환본이라 전각 문장부호, 장절 표기 사이 공백,
   // 줄 끝 하이픈, 소프트 하이픈이 섞여 있다. 원문을 바꾸지 않는 범위에서만 다듬는다.
+  // ── OCR 오독 보정 (v17) ──
+  // 표본 6권(526만 자) 실측: 영단어 속 한글·헬라 문자 삽입(Classi때, μbrary),
+  // 한글 단어 끊김(요세 푸스, 하 나는, 사용 하는), 붙음(복음서와사도행전)이 반복된다.
+  // 확실한 것만 표시 단계에서 고친다. 원문 토글(R.raw)에서는 적용하지 않는다.
+  var OCR_DICT = ('Classical Library edition Introduction Commentary Testament History Gospel Gospels Jesus Christ Paul Judaism Jewish Greek Roman World Studies Press University Cambridge Oxford London Theology Theological Biblical Bible Scripture Scriptures Church Ancient Israel Jerusalem Temple Kingdom Covenant Prophet Prophets Wisdom Literature Narrative Letters Epistle Epistles Romans Genesis Exodus Psalms Isaiah Jeremiah Ezekiel Daniel Matthew Mark Luke John Acts Revelation Apostle Apostles Christian Christianity Religion Religious Culture Cultural Social Political Economic Philosophy Philosophical Ethics Ethical Moral Spiritual Mission Ministry Pastor Pastoral Sermon Preaching Worship Prayer Faith Grace Salvation Redemption Resurrection Incarnation Trinity Doctrine Systematic Historical Critical Method Methods Interpretation Hermeneutics Exegesis Analysis Research Scholar Scholars Academic Journal Volume Volumes Series Revised Expanded Translation Translated Translator Editor Editors Author Authors Publisher Publishing Publications Book Books Text Texts Manuscript Manuscripts Scroll Scrolls Qumran Josephus Philo Tacitus Suetonius Whiston Loeb Hendrickson Eerdmans Zondervan Baker InterVarsity Fortress Westminster').split(' ');
+  function isSubseq(a, b){
+    var i = 0;
+    for(var j = 0; j < b.length && i < a.length; j++) if(b[j] === a[i]) i++;
+    return i === a.length;
+  }
+  // 영단어 토큰 속 한글·헬라 오독 복원: 오독 문자를 뺀 라틴 문자열이 사전 단어의
+  // 앞부분/뒷부분이거나(60% 이상) 부분수열(70% 이상)이고 후보가 하나뿐일 때만 바꾼다.
+  function repairLatinToken(tok){
+    if(!/[가-힣\u0370-\u03FF]/.test(tok)) return tok;
+    // 라틴 이름 + 한글 조사(Philo를, Tacitu에는)는 건드리지 않는다
+    if(/^[A-Za-z]{3,}[가-힣]+$/.test(tok) &&
+       /(을|를|이|가|은|는|의|에|와|과|도|만|로|으로|에서|에게)$/.test(tok)) return tok;
+    var stripped = tok.replace(/[^A-Za-z]/g, '');
+    if(stripped.length < 4) return tok;
+    var garble = (tok.match(/[가-힣\u0370-\u03FF]/g) || []).length;
+    if(garble > 2) return tok;
+    var sl = stripped.toLowerCase(), pref = [], sub = [], i, w, wl;
+    for(i = 0; i < OCR_DICT.length; i++){
+      w = OCR_DICT[i]; wl = w.toLowerCase();
+      if(wl === sl){
+        // 사전 단어 그대로 + 헬라 문자 꼬리(Markω)만 떼어낸다. 한글 꼬리는 조사일 수 있어 유지.
+        return /[가-힣]/.test(tok) ? tok : w;
+      }
+      if(sl.length > wl.length) continue;
+      if((wl.indexOf(sl) === 0 || wl.lastIndexOf(sl) === wl.length - sl.length) &&
+         sl.length >= 0.6 * wl.length) pref.push(w);
+      else if(isSubseq(sl, wl) && sl.length >= 0.7 * wl.length) sub.push(w);
+    }
+    var matches = pref.length ? pref : sub;
+    if(matches.length !== 1) return tok;
+    w = matches[0];
+    // 고유명사(사전 표기가 대문자 시작)는 사전 표기대로, 일반어는 원래 대소문자 유지
+    if(/^[A-Z]/.test(w) && !/^(Classical|Library|Introduction|Commentary|Testament|History|Gospel|Gospels|Judaism|Jewish|Greek|Roman|World|Studies|Press|University|Theology|Theological|Biblical|Bible|Scripture|Scriptures|Church|Ancient|Temple|Kingdom|Covenant|Prophet|Prophets|Wisdom|Literature|Narrative|Letters|Epistle|Epistles|Christian|Christianity|Religion|Religious|Culture|Cultural|Social|Political|Economic|Philosophy|Philosophical|Ethics|Ethical|Moral|Spiritual|Mission|Ministry|Pastor|Pastoral|Sermon|Preaching|Worship|Prayer|Faith|Grace|Salvation|Redemption|Resurrection|Incarnation|Trinity|Doctrine|Systematic|Historical|Critical|Method|Methods|Interpretation|Hermeneutics|Exegesis|Analysis|Research|Scholar|Scholars|Academic|Journal|Volume|Volumes|Series|Revised|Expanded|Translation|Translated|Translator|Editor|Editors|Author|Authors|Publisher|Publishing|Publications|Book|Books|Text|Texts|Manuscript|Manuscripts|Scroll|Scrolls)$/.test(w)) return w;
+    return /^[A-Z]/.test(tok) ? w : w.charAt(0).toLowerCase() + w.slice(1);
+  }
+  function repairOcr(s){
+    s = String(s || '');
+    // 알려진 구(句) 복원 — Loeb Classical Library edition 계열 오독
+    s = s.replace(/Loeb\s+Classi\S*\s+lib\S*\s+edi\S*on/gi, 'Loeb Classical Library edition')
+         .replace(/Loeb\s+Classical\s+\S*brary\s+edition/gi, 'Loeb Classical Library edition')
+         .replace(/Loeb\s+Classical\s+Library\s+edi\S*on/gi, 'Loeb Classical Library edition');
+    // 영단어 토큰 복원
+    s = s.replace(/[A-Za-z\u0370-\u03FF][A-Za-z가-힣\u0370-\u03FF]*/g, repairLatinToken);
+    // 한글 끊김 결합 — 고유명사·신학 용어(조사 앞일 때만)
+    s = s.replace(/요세 푸스/g, '요세푸스').replace(/타키 투스/g, '타키투스')
+         .replace(/(복음 서|사도 행전|신 약|구 약|성 경|예 수|그리스 도|예루 살렘|알렉산 드리아|아리스토 텔레스|수에토 니우스)(?=[는를이가의와과도만로에서에게])/g,
+           function(m){ return m.replace(' ', ''); })
+         .replace(/(다른|또|단|오직) 하 나(?=[는의를가씩뿐만])/g, '$1 하나')
+         .replace(/하 나(씩|뿐)/g, '하나$1');
+    // 동사 어간 + 하는/한다/함으로써 등 결합 (사용 하는 -> 사용하는)
+    s = s.replace(/(사용|존재|의미|해당|포함|설명|언급|참조|인용|제시|제공|연구|조사|분석|비교|검토|논의|주장|강조|지적|소개|기록|묘사|표현|이해|해석|적용|인식|판단|결정|선택|준비|시작|계속|진행|완성|형성|구성|발전|변화|성장|회복|구원|심판|축복|기도|예배|찬양|설교|교육|훈련|봉사|헌신|순종|회개|용서|사랑) (하는|한다|했다|하며|하면|하고|하여|해서|하는데|하는지|함으로써|함으로|하기|함이|함은|함을)/g, '$1$2');
+    // 붙음 분리 — 성경 책 이름 + 와/과 + 한글 (복음서와사도행전 -> 복음서와 사도행전)
+    s = s.replace(/(예레미야애가|데살로니가전서|데살로니가후서|고린도전서|고린도후서|디모데전서|디모데후서|베드로전서|베드로후서|요한계시록|갈라디아서|에베소서|빌립보서|골로새서|빌레몬서|히브리서|야고보서|마태복음|마가복음|누가복음|요한복음|사도행전|요한일서|요한이서|요한삼서|사무엘상|사무엘하|열왕기상|열왕기하|역대상|역대하|출애굽기|신명기|여호수아|느헤미야|예레미야|에스겔|다니엘|창세기|레위기|민수기|사사기|에스라|에스더|전도서|이사야|호세아|아모스|오바댜|하박국|스바냐|스가랴|말라기|로마서|디도서|유다서|복음서|선지서|룻기|욥기|시편|잠언|아가|요엘|요나|미가|나훔|학개|구약|신약|율법|성경)(와|과)(?=[가-힣])(?!학|과학)/g, '$1$2 ');
+    return s;
+  }
   function normalizeText(s){
     s = String(s || '')
       .replace(/\u00AD/g, '')                       // 소프트 하이픈 제거
@@ -300,7 +360,7 @@
       .replace(/(\d)\s*:\s*(\d)/g, '$1:$2')         // 장절 표기 2 : 1 -> 2:1
       .replace(/(\d)\s+-\s*(\d)/g, '$1-$2')         // 절 범위 1 -12 -> 1-12
       .replace(/(\d)-\s+(\d)/g, '$1-$2');         // 쪽 범위 91- 92 -> 91-92
-    return s;
+    return repairOcr(s);
   }
   // 헬라어·히브리어 연속 구간을 전용 폰트 span으로 감싼다. 히브리어는 dir=rtl 격리.
   // esc()를 거친 HTML 문자열에 적용한다(원어 문자는 이스케이프 대상이 아니다).
@@ -1180,7 +1240,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-18.11';
+  window.__APP_BUILD = '2026-12-18.12';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){
