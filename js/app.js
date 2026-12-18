@@ -283,13 +283,7 @@
       if(endRe.test(buf) && buf.length < 28){
         flush(); buf = line; continue;
       }
-      var prevLast = buf.split(' ').pop() || '';
-      var nextFirst = line.split(' ')[0] || '';
-      var joinNoSpace = (
-        /[가-힣]$/.test(prevLast) && /^[가-힣]/.test(nextFirst) &&
-        (prevLast.length === 1 || /^[다라요며고서니야지][.,?!]?$/.test(nextFirst) || (/^[은는이가을를의로와과도만]$/.test(nextFirst.charAt(0)) && nextFirst.length <= 2))
-      );
-      buf += (joinNoSpace ? '' : ' ') + line;
+      buf += ' ' + line;
     }
     flush();
     return out.join('\n\n');
@@ -1129,7 +1123,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-18.9';
+  window.__APP_BUILD = '2026-12-18.10';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){
