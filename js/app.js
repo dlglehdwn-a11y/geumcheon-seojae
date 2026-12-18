@@ -352,8 +352,10 @@
         var self = this;
         var last = Math.min(size - 1, end - 1);
         if(last < begin){ self.onDataRange(begin, new Uint8Array(0)); return; }
+        var t0 = Date.now();
         SEOJAE.Data.pdfRange(pdfId, begin, last).then(function(u8){
           if(self._aborted) return;
+          (window.__seojaeRangeLog = window.__seojaeRangeLog || []).push([begin, last - begin + 1, Date.now() - t0]);
           self.onDataRange(begin, u8);
         }).catch(function(err){
           if(self._aborted) return;
@@ -489,7 +491,7 @@
       disableRange: false,
       disableStream: true,
       disableAutoFetch: true,
-      rangeChunkSize: 131072,
+      rangeChunkSize: 524288,
       cMapUrl: new URL('./vendor/pdfjs/cmaps/', document.baseURI).href,
       cMapPacked: true,
       standardFontDataUrl: new URL('./vendor/pdfjs/standard_fonts/', document.baseURI).href
@@ -992,6 +994,6 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-18.5';
+  window.__APP_BUILD = '2026-12-18.6';
   SEOJAE.Auth.init(startApp);
 })();

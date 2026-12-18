@@ -9,15 +9,15 @@
  * - activate: 옛 판 캐시를 지우고 clients.claim()으로 열린 화면을 즉시 넘겨받는다.
  * - index.html: controllerchange가 오면 한 번 새로고침해 새 판을 바로 보여 준다.
  */
-const VERSION = 'seojae-v10';
+const VERSION = 'seojae-v11';
 const SHELL = [
   './',
   './index.html',
-  './config.js?v=10',
-  './js/auth.js?v=10',
-  './js/data.js?v=10',
-  './js/ai.js?v=10',
-  './js/app.js?v=10',
+  './config.js?v=11',
+  './js/auth.js?v=11',
+  './js/data.js?v=11',
+  './js/ai.js?v=11',
+  './js/app.js?v=11',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
