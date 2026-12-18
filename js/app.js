@@ -45,7 +45,7 @@
   function navApply(layer){                            // 겹 하나를 화면에서 닫기
     if(layer === 'toc') $('#tocBack').hidden = true;
     else if(layer === 'find') $('#rdFind').hidden = true;
-    else if(layer === 'reader'){ $('#tocBack').hidden = true; $('#rdFind').hidden = true; $('#reader').hidden = true; }
+    else if(layer === 'reader'){ $('#tocBack').hidden = true; $('#rdFind').hidden = true; $('#reader').hidden = true; srcDestroyDoc(); }
     else if(layer === 'srcpdf') hideSrcModal();
     else if(layer === 'viewer') $('#viewer').hidden = true;
     else if(layer === 'tab') showTab('lib', true);
@@ -197,6 +197,7 @@
   var R = { id:'', idx:0, total:0, pages:{}, nums:[], title:'', pdfId:'', fontSize: LS.get('font', 17), loading:false };
   function openBook(id, startIdx){
     if(!$('#srcModal').hidden) navClose('srcpdf');
+    if(R.id !== id) srcDestroyDoc();
     R.id = id; R.idx = startIdx || 0; R.pages = {}; R.nums = []; R.total = 0; R.pdfId = '';
     closeToc();
     $('#reader').hidden = false;
@@ -317,8 +318,10 @@
   // 책 텍스트의 쪽(p.N)은 원본 PDF의 물리 쪽 N과 같다(추출기가 PDF를 1쪽부터 순서대로 읽었다).
   // 200~400MB짜리 PDF를 통째로 받지 않고, PDF.js가 필요한 바이트 구간만
   // 드라이브 API의 Range 요청(부분 다운로드)으로 읽어 canvas에 그린다.
+  // 한 번 연 책의 PDF 문서는 모달을 닫아도 기억해 두어, 다시 열 때는 바로 뜬다.
   var SRC = { openId:0, renderId:0, pdfId:'', size:0, page:1, numPages:0, doc:null,
-              loadTask:null, transport:null, renderTask:null, zoom:1, title:'', lastW:0, rzT:0 };
+              renderTask:null, zoom:1, title:'', lastW:0, rzT:0 };
+  var SRCDOC = { key:'', doc:null, task:null, transport:null, numPages:0, size:0 };
   var pdfjsLoad = null;
 
   function ensurePdfJs(){
@@ -382,15 +385,20 @@
     $('#srcZoom').textContent = SRC.zoom + '×';
     var dl = $('#srcDrive');
     dl.href = SRC.pdfId ? ('https://drive.google.com/file/d/' + encodeURIComponent(SRC.pdfId) + '/view') : '#';
-    if(!SRC.pdfId) dl.style.display = 'none'; else dl.style.display = '';
+    dl.style.display = SRC.pdfId ? '' : 'none';
+  }
+
+  function srcDestroyDoc(){
+    try { if(SRCDOC.task) SRCDOC.task.destroy(); } catch(e){}
+    SRCDOC.key = ''; SRCDOC.doc = null; SRCDOC.task = null; SRCDOC.transport = null; SRCDOC.numPages = 0; SRCDOC.size = 0;
+    SRC.doc = null; SRC.numPages = 0;
   }
 
   function srcFallback(msg){
     SRC.openId++; SRC.renderId++;
     try { if(SRC.renderTask) SRC.renderTask.cancel(); } catch(e){}
     SRC.renderTask = null;
-    try { if(SRC.loadTask) SRC.loadTask.destroy(); } catch(e){}
-    SRC.loadTask = null; SRC.doc = null; SRC.transport = null;
+    srcDestroyDoc();
     $('#srcCanvas').style.display = 'none';
     $('#srcPageTotal').textContent = '—';
     $('#srcPrev').disabled = true; $('#srcNext').disabled = true;
@@ -408,33 +416,50 @@
     SRC.openId++; SRC.renderId++;
     try { if(SRC.renderTask) SRC.renderTask.cancel(); } catch(e){}
     SRC.renderTask = null;
-    try { if(SRC.loadTask) SRC.loadTask.destroy(); } catch(e){}
-    SRC.loadTask = null; SRC.doc = null; SRC.transport = null; SRC.numPages = 0;
-    var cv = $('#srcCanvas');
-    if(cv){ cv.width = 0; cv.height = 0; cv.style.display = 'none'; cv.style.width = ''; }
+    SRC.doc = null; SRC.numPages = 0;      // 문서는 SRCDOC에 남아 있어 다시 열면 바로 뜬다
     var el = $('#srcMsg'); if(el){ el.hidden = true; el.innerHTML = ''; }
     $('#srcModal').hidden = true;
+  }
+
+  function showSrcShell(want){
+    SRC.page = Math.min(Math.max(1, want), SRC.numPages || 1);
+    SRC.zoom = 1; SRC.renderTask = null; SRC.lastW = 0;
+    $('#srcModal').hidden = false;
+    navPush('srcpdf');
+    $('#srcTitle').textContent = SRC.title + ' · 원본';
+    var inp = $('#srcPageInput'); inp.value = SRC.page; inp.max = SRC.numPages || '';
+    $('#srcCanvas').style.width = '';
+    updateSrcUi();
   }
 
   function openSource(pageNo){
     if(!R.id || !$('#srcModal').hidden) return;
     var cur = R.pages[R.idx];
     var want = Math.max(1, pageNo || (cur ? cur[0] : (R.idx + 1)) || 1);
-    SRC.pdfId = R.pdfId || '';
+    var pdfId = R.pdfId || '';
+    var key = (R.id || '') + '|' + pdfId;
     SRC.title = R.title || '책';
-    SRC.page = want; SRC.numPages = 0; SRC.zoom = 1; SRC.size = 0;
-    SRC.doc = null; SRC.loadTask = null; SRC.transport = null; SRC.renderTask = null; SRC.lastW = 0;
+
+    // 이미 열어 둔 책이면 문서를 다시 받지 않고 바로 그린다
+    if(pdfId && SRCDOC.doc && SRCDOC.key === key){
+      SRC.pdfId = pdfId; SRC.size = SRCDOC.size; SRC.doc = SRCDOC.doc; SRC.numPages = SRCDOC.numPages;
+      ++SRC.openId; SRC.renderId++;
+      showSrcShell(want);
+      srcMsg('none');
+      $('#srcSub').textContent = 'p.' + SRC.page + ' / ' + SRC.numPages;
+      renderSrcPage(SRC.page);
+      return;
+    }
+    if(SRCDOC.key && SRCDOC.key !== key) srcDestroyDoc();
+
+    SRC.pdfId = pdfId; SRC.size = 0; SRC.doc = null; SRC.numPages = 0;
     var oid = ++SRC.openId; SRC.renderId++;
-    $('#srcModal').hidden = false;
-    navPush('srcpdf');
-    $('#srcTitle').textContent = SRC.title + ' · 원본';
-    $('#srcSub').textContent = '원본 PDF 여는 중…';
-    var inp = $('#srcPageInput'); inp.value = want; inp.max = '';
-    $('#srcPageTotal').textContent = '—';
-    var cv = $('#srcCanvas'); cv.style.display = 'none'; cv.style.width = '';
-    updateSrcUi();
+    showSrcShell(want);
     srcMsg('loading', '원본 PDF를 여는 중…');
-    var idp = SRC.pdfId ? Promise.resolve(SRC.pdfId) : SEOJAE.Data.findId(SRC.title + '.pdf');
+    $('#srcSub').textContent = '원본 PDF 여는 중…';
+    $('#srcPageTotal').textContent = '—';
+    var cv = $('#srcCanvas'); cv.style.display = 'none';
+    var idp = pdfId ? Promise.resolve(pdfId) : SEOJAE.Data.findId(SRC.title + '.pdf');
     idp.then(function(pid){
       if(oid !== SRC.openId) return null;
       SRC.pdfId = pid; updateSrcUi();
@@ -442,7 +467,7 @@
         if(oid !== SRC.openId) return null;
         SRC.size = parseInt((a[1] && a[1].size) || '0', 10);
         if(!SRC.size) throw new Error('원본 PDF 크기를 확인하지 못했습니다');
-        return srcLoadDoc(pid, SRC.size, oid);
+        return srcLoadDoc(pid, SRC.size, oid, R.id);
       });
     }).catch(function(e){
       if(oid !== SRC.openId) return;
@@ -452,13 +477,13 @@
     });
   }
 
-  function srcLoadDoc(pdfId, size, oid){
+  function srcLoadDoc(pdfId, size, oid, bookId){
     var transport = makePdfTransport(pdfId, size, function(err){
       if(oid !== SRC.openId) return;
       if(err && err.code === 'AUTH') return;
       srcFallback(err && err.message ? err.message : '원본을 읽지 못했습니다');
     });
-    SRC.transport = transport;
+    SRCDOC.transport = transport;
     var task = window.pdfjsLib.getDocument({
       range: transport,
       disableRange: false,
@@ -469,11 +494,12 @@
       cMapPacked: true,
       standardFontDataUrl: new URL('./vendor/pdfjs/standard_fonts/', document.baseURI).href
     });
-    SRC.loadTask = task;
+    SRCDOC.task = task;
     return task.promise.then(function(doc){
-      if(oid !== SRC.openId) return;
-      SRC.doc = doc;
-      SRC.numPages = doc.numPages || 0;
+      if(oid !== SRC.openId){ try { doc.destroy(); } catch(e){} return; }
+      SRCDOC.key = (bookId || '') + '|' + pdfId;
+      SRCDOC.doc = doc; SRCDOC.numPages = doc.numPages || 0; SRCDOC.size = size;
+      SRC.doc = doc; SRC.numPages = SRCDOC.numPages;
       SRC.page = Math.min(Math.max(1, SRC.page), SRC.numPages || 1);
       updateSrcUi();
       renderSrcPage(SRC.page);
@@ -566,6 +592,7 @@
       if(Math.abs(w - SRC.lastW) > 24) renderSrcPage(SRC.page);
     }, 260);
   });
+
 
   $('#rdFindGo').onclick = function(){
     var q = $('#rdFindQ').value.trim();
@@ -965,6 +992,6 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-18.4';
+  window.__APP_BUILD = '2026-12-18.5';
   SEOJAE.Auth.init(startApp);
 })();
