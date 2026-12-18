@@ -484,7 +484,7 @@
         if(s>4 && s<12) $('#aiStage').textContent = '주석 쪽을 고르는 중';
         else if(s>=12 && s<40) $('#aiStage').textContent = 'AI가 쓰는 중 — 30초 안팎 걸립니다';
         else if(s>=40) $('#aiStage').textContent = 'AI가 쓰는 중 — 조금 더 걸립니다';
-        else $('#aiStatus').querySelector('.tx').innerHTML = '<b>'+$('#aiStage').textContent+'</b><br><span>'+s+'초</span>';
+        else $('#aiElapsed').textContent = s + '초';
       }, 500);
       $$('#aiRoutines button').forEach(function(b){ b.classList.toggle('on', b.dataset.kind===A.kind); });
       $('#aiEmpty').hidden = true;
@@ -641,6 +641,7 @@
     if(who) who.textContent = SEOJAE.Auth.email() || '—';
     $('#keyInput').value = '';
     $('#keyState').textContent = SEOJAE.AI.hasLocalKey() ? '이 기기에 키가 저장돼 있습니다.' : '';
+    $('#speedSel').value = LS.get('speed', 'std');
     $('#appVer').textContent = '금천 사역서재 · GitHub Pages 판 · ' + (window.__APP_BUILD || '');
   }
   function closeSettings(){ $('#setBack').hidden = true; }
@@ -656,6 +657,7 @@
     $('#keyState').textContent = '이 기기에 저장했습니다. 이제 AI가 작동합니다.';
     toast('제미나이 키를 저장했습니다');
   };
+  $('#speedSel').onchange = function(){ LS.set('speed', this.value); toast(this.value==='fast'?'빠른 방식으로 둡니다':'표준 방식으로 둡니다'); };
   $('#swUpdate').onclick = function(){
     if(!('serviceWorker' in navigator)){ toast('이 브라우저는 지원하지 않습니다'); return; }
     navigator.serviceWorker.getRegistration().then(function(r){
@@ -693,6 +695,15 @@
   });
   }
 
-  window.__APP_BUILD = '2026-12-18';
+  // 조용히 멈추는 일이 없도록 오류를 화면에 남긴다
+  window.addEventListener('unhandledrejection', function(e){
+    var m = (e && e.reason && (e.reason.message || e.reason)) || '알 수 없는 오류';
+    if(!$('#pane-ai').hidden) showErr('오류 — ' + m);
+  });
+  window.addEventListener('error', function(e){
+    if(e && e.message) console.warn(e.message);
+  });
+
+  window.__APP_BUILD = '2026-12-18.2';
   SEOJAE.Auth.init(startApp);
 })();

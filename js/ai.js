@@ -14,6 +14,16 @@
 
   function LSget(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 
+  // 진단용 기록(화면에는 안 보이고, 문제 생길 때만 읽는다)
+  var LOG = (S.aiLog = S.aiLog || []);
+  function log(m) { LOG.push(Math.round(performance.now() / 1000) + 's ' + m); if (LOG.length > 60) LOG.shift(); }
+
+  function modelsFor() {
+    return LSget('seojae.speed') === 'fast'
+      ? ['gemini-3.1-flash-lite', 'gemini-3.5-flash']
+      : (CONF.GEMINI_MODELS || ['gemini-3.7-flash', 'gemini-3.5-flash']).slice();
+  }
+
   // ── 성경 이름 사전 ───────────────────────────────────────────
   var BIBLE = [
     ['창세기', ['창세', '창']], ['출애굽기', ['출애굽', '출']], ['레위기', ['레위', '레']],
@@ -116,7 +126,7 @@
       var scored = [], i = 0;
 
       function step() {
-        if (i >= cands.length || scored.length >= 6) return Promise.resolve();
+        if (i >= cands.length || scored.length >= 4) return Promise.resolve();
         var b = cands[i++];
         if (onStage) onStage('주석 ' + i + '/' + cands.length + ' — ' + String(b.t).slice(0, 24));
         return S.Data.bookPages(b.i).then(function (pg) {
@@ -248,18 +258,24 @@
   function gem(prompt, maxTokens) {
     return getKey().then(function (key) {
       if (!key) { var e = new Error('제미나이 키가 없습니다'); e.code = 'NOKEY'; throw e; }
-      var models = CONF.GEMINI_MODELS.slice(), t0 = Date.now(), last = null;
+      var models = modelsFor(), t0 = Date.now(), last = null;
+      log('gem start ' + models[0] + ' prompt=' + prompt.length + ' tok=' + maxTokens);
       function tryAt(i) {
         if (i >= models.length) return Promise.reject(new Error(last || '알 수 없는 오류'));
         var body = JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: { maxOutputTokens: maxTokens || 4000, temperature: 0.35, thinkingConfig: { thinkingBudget: 0 } }
         });
+        var ac = ('AbortController' in window) ? new AbortController() : null;
+        var timer = ac ? setTimeout(function () { ac.abort(); }, 200000) : null;
         return fetch(GEN + models[i] + ':generateContent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-          body: body
+          body: body,
+          signal: ac ? ac.signal : undefined
         }).then(function (r) {
+          if (timer) clearTimeout(timer);
+          log('gem response ' + r.status + ' ' + models[i]);
           return r.text().then(function (txt) {
             var j = null;
             try { j = JSON.parse(txt); } catch (e) {}
@@ -277,8 +293,10 @@
             throw new Error(last);
           });
         }).catch(function (err) {
+          if (timer) clearTimeout(timer);
           if (err && err.code === 'NOKEY') throw err;
           last = (err && err.message) || String(err);
+          log('gem fail ' + models[i] + ' — ' + last);
           if (i + 1 < models.length) return tryAt(i + 1);
           throw new Error(last);
         });
@@ -299,6 +317,7 @@
       var t0 = Date.now();
       var pas = parsePassage(passage);
       if (!pas) return Promise.reject(new Error('본문을 알아보지 못했습니다. 예: 마가복음 2:1-12'));
+      log('run ' + kind + ' / ' + passage);
       return getKey().then(function (key) {
         if (!key) { var e = new Error('제미나이 키가 없습니다'); e.code = 'NOKEY'; throw e; }
         var stage = AI.progress || function () {};
@@ -307,10 +326,12 @@
         return Promise.all([buildExcerpt(pas, stage), p1]);
       }).then(function (a) {
         var ex = a[0], check = a[1];
+        log('excerpt ' + ex.picked.length + '권 ' + ex.chars + '자');
         if (!ex.picked.length) throw new Error(pas.book + ' ' + pas.ch + '장에 해당하는 주석 쪽을 찾지 못했습니다. 본문 표기를 조금 다르게 적어 보세요.');
         if (AI.progress) AI.progress('AI가 쓰는 중 — 30초 안팎 걸립니다');
         var prompt = promptFor(kind, passage, ex, check);
         return gem(prompt, (ROUTINE[kind] || {}).tokens || 4000).then(function (r) {
+          log('gem ok len=' + (r.answer || '').length);
           return {
             answer: r.answer || '', model: r.model || '', usage: r.usage || null,
             finish: r.finish || '', ms: Date.now() - t0, genMs: r.ms || 0,
