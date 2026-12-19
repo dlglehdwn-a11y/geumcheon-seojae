@@ -132,6 +132,36 @@
   .more{display:flex;justify-content:center;padding:14px 0 4px}
   .more button{padding:9px 20px;border-radius:11px;background:var(--card2);border:1px solid var(--line);font-size:13px;color:var(--ink2)}
 
+  /* ── v22 서재·찬양 묶음 — 대분류 탭 + 콤보박스 + 접기 카드 ── */
+  .barrow{display:flex;align-items:center;gap:6px;margin:7px 2px 0}
+  .barrow select.sel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 8px;font-size:12.5px;min-width:0;height:36px}
+  .barrow select.ser{flex:1;min-width:0;font-weight:700}
+  .row.libinfo{margin:8px 2px 8px}
+  .row.libinfo .left{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row.libinfo .left span{color:var(--ink3);margin-left:2px}
+  .linkbtn{flex:none;padding:4px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:11.5px;color:var(--ink2);font-weight:600}
+  .sacc-list{display:flex;flex-direction:column;gap:8px}
+  .sacc{background:var(--card);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);overflow:hidden}
+  button.sacc{display:block;width:100%;text-align:left;padding:0}
+  .sacc-h{display:flex;align-items:center;gap:7px;width:100%;padding:11px 12px 8px;text-align:left}
+  .sacc-h .car{flex:none;width:16px;text-align:center;color:var(--ink3);font-size:11px;transition:transform .15s}
+  .sacc.open>.sacc-h .car{transform:rotate(90deg)}
+  .sacc-h .snm{flex:1;min-width:0;font-size:13.5px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .sacc-h .scnt{flex:none;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:var(--seal);background:color-mix(in srgb,var(--seal) 9%,var(--card));border:1px solid color-mix(in srgb,var(--seal) 26%,var(--line))}
+  .sacc-sub{display:block;padding:0 12px 11px 35px;font-size:11px;line-height:1.35;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sacc.open>.sacc-sub{display:none}
+  .sacc-body{padding:10px 10px 12px;border-top:1px solid var(--line2)}
+  .sacc-body .grid{padding-top:0}
+  .sacc-more{display:block;margin:10px auto 0;padding:8px 18px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
+  .sacc.catcard .sacc-h .car{font-size:15px;color:var(--seal)}
+  .book .m{overflow:hidden}
+  .book .m .tag{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .book .m span{flex:none}
+  @media(min-width:760px){
+    .sacc-list{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:10px}
+    .sacc.open{grid-column:1/-1}
+  }
+
   /* ── 찬양 목록 ── */
   .list{display:flex;flex-direction:column;gap:7px}
   .song{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:12px;background:var(--card);
@@ -685,40 +715,49 @@
     <button class="tab" data-tab="bible" role="tab"><span>📖</span>성경·원어</button>
   </nav>
 
-  <!-- ══ 탭 1 · 디지털 서재 ══ -->
+  <!-- ══ 탭 1 · 디지털 서재 (v22 — 대분류 탭 + 시리즈 콤보박스 + 접기 카드) ══ -->
   <section class="pane" id="pane-lib">
     <div class="search">
-      <input id="libQ" placeholder="책 제목으로 찾기 — 마가복음, WBC, 조직신학">
+      <input id="libQ" placeholder="책 제목·시리즈 찾기 — 마가복음, WBC, 하우, 조직신학">
       <button class="x" id="libQX" hidden>×</button>
     </div>
-    <div class="chips" id="libChips"></div>
-    <div class="row">
-      <div class="left"><b id="libCount">—</b>권</div>
-      <select class="sel" id="libSort">
+    <div class="chips" id="libChips" role="tablist" aria-label="서재 대분류"></div>
+    <div class="barrow">
+      <select class="sel ser" id="libSeries" aria-label="시리즈 선택"></select>
+      <select class="sel" id="libSort" aria-label="정렬">
+        <option value="b">시리즈·성경순</option>
         <option value="t">제목순</option>
         <option value="p">쪽수 많은 순</option>
         <option value="n">노트북별</option>
       </select>
     </div>
+    <div class="row libinfo">
+      <div class="left"><b id="libCount">—</b>권 <span id="libWhere"></span></div>
+      <button class="linkbtn" id="libBackSeries" hidden>← 시리즈 목록</button>
+    </div>
+    <div class="sacc-list" id="libSeriesList" hidden></div>
     <div class="grid" id="libGrid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     <div class="more" id="libMoreWrap" hidden><button id="libMore">더 보기</button></div>
   </section>
 
-  <!-- ══ 탭 2 · 찬양 서재 ══ -->
+  <!-- ══ 탭 2 · 찬양 서재 (v22 — 대분류 탭 + 키 콤보박스 + 묶음 접기) ══ -->
   <section class="pane" id="pane-song" hidden>
     <div class="search">
       <input id="sgQ" placeholder="곡명으로 찾기 — 가나의 혼인 잔치, 136">
       <button class="x" id="sgQX" hidden>×</button>
     </div>
-    <div class="chips" id="sgChips"></div>
-    <div class="chips" id="sgKeys"></div>
-    <div class="row">
-      <div class="left"><b id="sgCount">—</b>곡</div>
-      <select class="sel" id="sgSort">
+    <div class="chips" id="sgChips" role="tablist" aria-label="찬양 구분"></div>
+    <div class="barrow">
+      <select class="sel ser" id="sgKey" aria-label="키 선택"></select>
+      <select class="sel" id="sgSort" aria-label="정렬">
         <option value="h">찬송가 번호순</option>
         <option value="g">가나다순</option>
       </select>
     </div>
+    <div class="row libinfo">
+      <div class="left"><b id="sgCount">—</b>곡 <span id="sgWhere"></span></div>
+    </div>
+    <div class="sacc-list" id="sgGroups" hidden></div>
     <div class="list" id="sgList"><div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div></div>
     <div class="more" id="sgMoreWrap" hidden><button id="sgMore">더 보기</button></div>
   </section>
@@ -1034,12 +1073,12 @@
 <div class="toast" id="toast"></div>
 
 
-<script src="./config.js?v=21"></script>
-<script src="./js/auth.js?v=21"></script>
-<script src="./js/data.js?v=21"></script>
-<script src="./js/ai.js?v=21"></script>
-<script src="./js/bible.js?v=21"></script>
-<script src="./js/app.js?v=21"></script>
+<script src="./config.js?v=22"></script>
+<script src="./js/auth.js?v=22"></script>
+<script src="./js/data.js?v=22"></script>
+<script src="./js/ai.js?v=22"></script>
+<script src="./js/bible.js?v=22"></script>
+<script src="./js/app.js?v=22"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
