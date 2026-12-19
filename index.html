@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="사역서재">
 <meta name="theme-color" content="#f4eddf">
 <meta name="color-scheme" content="light dark">
-<title>교회 사역 서재</title>
-<meta name="description" content="디지털 서재 986권 · 찬양 서재 1,753곡 · 성경 연구 AI">
+<title>금천 사역서재</title>
+<meta name="description" content="디지털 서재 986권 · 찬양 서재 1,753곡">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -90,7 +90,7 @@
     border:1px solid var(--line);font-size:15px}
 
   /* ── 탭 ── */
-  .tabs{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;
+  .tabs{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;
     margin:10px 0 0;padding:6px 12px;background:linear-gradient(180deg,var(--paper) 78%,transparent)}
   .tab{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 4px;border-radius:11px;
     background:var(--card2);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink2);
@@ -118,7 +118,7 @@
 
   /* ── 서재 그리드 ── */
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-  @media(min-width:620px){.grid{grid-template-columns:repeat(3,1fr);gap:11px}}
+  @media(min-width:620px){.grid{grid-template-columns:repeat(2,1fr);gap:11px}}
   @media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr)}}
   .book{display:flex;flex-direction:column;gap:6px;text-align:left;padding:11px 12px 10px;border-radius:13px;
     background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);min-height:86px}
@@ -131,36 +131,6 @@
   .tag.g{background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold);border-color:transparent}
   .more{display:flex;justify-content:center;padding:14px 0 4px}
   .more button{padding:9px 20px;border-radius:11px;background:var(--card2);border:1px solid var(--line);font-size:13px;color:var(--ink2)}
-
-  /* ── v22 서재·찬양 묶음 — 대분류 탭 + 콤보박스 + 접기 카드 ── */
-  .barrow{display:flex;align-items:center;gap:6px;margin:7px 2px 0}
-  .barrow select.sel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 8px;font-size:12.5px;min-width:0;height:36px}
-  .barrow select.ser{flex:1;min-width:0;font-weight:700}
-  .row.libinfo{margin:8px 2px 8px}
-  .row.libinfo .left{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .row.libinfo .left span{color:var(--ink3);margin-left:2px}
-  .linkbtn{flex:none;padding:4px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:11.5px;color:var(--ink2);font-weight:600}
-  .sacc-list{display:flex;flex-direction:column;gap:8px}
-  .sacc{background:var(--card);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);overflow:hidden}
-  button.sacc{display:block;width:100%;text-align:left;padding:0}
-  .sacc-h{display:flex;align-items:center;gap:7px;width:100%;padding:11px 12px 8px;text-align:left}
-  .sacc-h .car{flex:none;width:16px;text-align:center;color:var(--ink3);font-size:11px;transition:transform .15s}
-  .sacc.open>.sacc-h .car{transform:rotate(90deg)}
-  .sacc-h .snm{flex:1;min-width:0;font-size:13.5px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
-  .sacc-h .scnt{flex:none;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:var(--seal);background:color-mix(in srgb,var(--seal) 9%,var(--card));border:1px solid color-mix(in srgb,var(--seal) 26%,var(--line))}
-  .sacc-sub{display:block;padding:0 12px 11px 35px;font-size:11px;line-height:1.35;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sacc.open>.sacc-sub{display:none}
-  .sacc-body{padding:10px 10px 12px;border-top:1px solid var(--line2)}
-  .sacc-body .grid{padding-top:0}
-  .sacc-more{display:block;margin:10px auto 0;padding:8px 18px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
-  .sacc.catcard .sacc-h .car{font-size:15px;color:var(--seal)}
-  .book .m{overflow:hidden}
-  .book .m .tag{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .book .m span{flex:none}
-  @media(min-width:760px){
-    .sacc-list{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:10px}
-    .sacc.open{grid-column:1/-1}
-  }
 
   /* ── 찬양 목록 ── */
   .list{display:flex;flex-direction:column;gap:7px}
@@ -295,70 +265,17 @@
   .find .hits .auth-exp .auth-btn{margin-top:6px;padding:8px 16px;font-size:12.5px}
   .toc-list .auth-exp{padding:30px 10px}
 
-  /* ── AI ── */
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
-  .lbl{font-size:11.5px;font-weight:700;color:var(--ink2);letter-spacing:.2px;margin:0 0 6px}
-  .pinput{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--card2);
-    outline:none;font-size:15px;font-weight:600;letter-spacing:-.2px}
-  .pinput:focus{border-color:var(--seal)}
-  .quick{display:flex;gap:5px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
-  .quick::-webkit-scrollbar{display:none}
-  .quick button{flex:none;padding:5px 9px;border-radius:8px;background:var(--card2);border:1px solid var(--line);font-size:11.5px;color:var(--ink2)}
-  .routines{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-  .routines button{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:11px 12px;border-radius:12px;
-    background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);text-align:left}
-  .routines button b{font-size:13.5px;font-weight:700;letter-spacing:-.3px}
-  .routines button span{font-size:10.5px;color:var(--ink3)}
-  .routines button:active{transform:scale(.98)}
-  .routines button.on{background:var(--seal);color:#fff6ea;border-color:transparent}
-  .routines button.on span{color:rgba(255,246,234,.72)}
-  .status{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px;border-radius:12px;
-    background:color-mix(in srgb,var(--gold) 10%,var(--card));border:1px solid var(--line)}
-  .spin{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--seal);animation:sp .8s linear infinite}
-  @keyframes sp{to{transform:rotate(360deg)}}
-  .status .tx{font-size:12.5px;color:var(--ink2);line-height:1.4}
-  .status .tx b{color:var(--ink);font-weight:700}
-  .err{margin-top:12px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--seal) 8%,var(--card));
-    border:1px solid color-mix(in srgb,var(--seal) 30%,var(--line));font-size:13px;color:var(--ink)}
-  .aiwrap{margin-top:12px}
-  .ai-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:10.5px;color:var(--ink3);margin:0 2px 8px}
-  .ai-meta span{background:var(--card2);border:1px solid var(--line2);border-radius:6px;padding:2px 7px}
-  .srcs{display:flex;flex-wrap:wrap;gap:5px;margin:0 2px 10px}
-  .src{font-size:10.5px;padding:3px 8px;border-radius:7px;background:color-mix(in srgb,var(--gold) 12%,transparent);
-    color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 26%,transparent)}
-  .md{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:16px 16px 18px;box-shadow:var(--shadow);
-    font-size:14.5px;line-height:1.75;letter-spacing:-.2px;overflow-wrap:break-word}
-  .md h1,.md h2,.md h3,.md h4{font-family:Hahmlet,"Nanum Myeongjo",serif;letter-spacing:-.4px;line-height:1.35;margin:18px 0 8px}
-  .md h1{font-size:20px} .md h2{font-size:18px} .md h3{font-size:16px} .md h4{font-size:14.5px}
-  .md h2,.md h3{border-bottom:1px solid var(--line2);padding-bottom:5px}
-  .md h1:first-child,.md h2:first-child,.md h3:first-child{margin-top:0}
-  .md p{margin:8px 0}
-  .md ul,.md ol{margin:8px 0;padding-left:19px}
-  .md li{margin:3px 0}
-  .md li>ul,.md li>ol{margin:3px 0}
-  .md strong{font-weight:750;color:var(--ink)}
-  .md em{font-style:italic;color:var(--ink2)}
-  .md code{background:var(--card2);border-radius:4px;padding:1px 4px;font-size:12.5px}
-  .md blockquote{margin:10px 0;padding:6px 12px;border-left:3px solid var(--seal);background:var(--card2);color:var(--ink2);border-radius:0 8px 8px 0}
-  .md hr{border:0;border-top:1px solid var(--line);margin:16px 0}
-  .md table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12.5px;display:block;overflow-x:auto}
-  .md th,.md td{border:1px solid var(--line);padding:6px 8px;text-align:left}
-  .md th{background:var(--card2);font-weight:700}
-  .md .cite{color:var(--gold);font-weight:600}
-  .ai-actions{display:flex;gap:7px;margin:10px 2px 0}
-  .ai-actions button{flex:1;padding:10px;border-radius:11px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;font-weight:600}
-  .follow{margin-top:10px}
-  .follow textarea{width:100%;min-height:62px;border:1px solid var(--line);border-radius:11px;padding:10px;background:var(--card);outline:none;font-size:13.5px;resize:vertical}
-  .follow button{margin-top:6px;width:100%;padding:11px;border-radius:11px;background:var(--seal);color:#fff6ea;font-size:13.5px;font-weight:700}
   .empty{margin-top:14px;padding:22px 16px;text-align:center;color:var(--ink3);font-size:12.5px;
-    border:1px dashed var(--line);border-radius:14px;line-height:1.7}
+  .pinput:focus{border-color:var(--seal)}
+  .pinput{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--card2);
+  .lbl{font-size:11.5px;font-weight:700;color:var(--ink2);letter-spacing:.2px;margin:0 0 6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
   .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);z-index:200;background:var(--ink);color:var(--paper);
     padding:9px 16px;border-radius:999px;font-size:12.5px;opacity:0;transition:.2s;pointer-events:none}
   .toast.on{opacity:1;transform:translate(-50%,0)}
   .skel{height:86px;border-radius:13px;background:linear-gradient(90deg,var(--card2),var(--card),var(--card2));
     background-size:200% 100%;animation:sk 1.2s infinite}
   @keyframes sk{to{background-position:-200% 0}}
-
   /* ── 로그인 문 ── */
   .gate{position:fixed;inset:0;z-index:400;background:var(--paper);display:grid;place-items:center;padding:24px}
   .gate-box{max-width:330px;text-align:center}
@@ -376,321 +293,6 @@
     font-size:13px;font-weight:600;color:var(--ink)}
   .set-hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   .set-body .pinput{margin-top:2px}
-
-  /* ══════ 성경·원어 탭 (v21) ══════ */
-  :root{ --vp:#5d3f61; --vp2:#4a314f; --vp-ink:#f8f1f8; --vpt:#5d3f61; }
-  @media (prefers-color-scheme: dark){ :root{ --vp:#3c2a41; --vp2:#2d1f32; --vp-ink:#f3e8f4; --vpt:#e2bee9; } }
-  html[data-theme="dark"]{ --vp:#3c2a41; --vp2:#2d1f32; --vp-ink:#f3e8f4; --vpt:#e2bee9; }
-  html[data-theme="light"]{ --vp:#5d3f61; --vp2:#4a314f; --vp-ink:#f8f1f8; --vpt:#5d3f61; }
-  /* 형광펜 색 — 점 색과 본문 배경을 따로 둔다(라이트/다크 대비 확보) */
-  :root{ --hl-pink:#f0589a; --hl-orange:#ef8a3a; --hl-yellow:#f0c234; --hl-green:#6cc02e; --hl-blue:#3d98df; --hl-purple:#8256b8;
-    --hl-pink-bg:#ffd7e5; --hl-orange-bg:#ffe2c0; --hl-yellow-bg:#fff0a6; --hl-green-bg:#d8f1bc; --hl-blue-bg:#d2e8fb; --hl-purple-bg:#e6d8f7; }
-  @media (prefers-color-scheme: dark){ :root{ --hl-pink-bg:#5a3446; --hl-orange-bg:#5b3f27; --hl-yellow-bg:#585022; --hl-green-bg:#334b29; --hl-blue-bg:#29445a; --hl-purple-bg:#44325f; } }
-  html[data-theme="dark"]{ --hl-pink-bg:#5a3446; --hl-orange-bg:#5b3f27; --hl-yellow-bg:#585022; --hl-green-bg:#334b29; --hl-blue-bg:#29445a; --hl-purple-bg:#44325f; }
-  html[data-theme="light"]{ --hl-pink-bg:#ffd7e5; --hl-orange-bg:#ffe2c0; --hl-yellow-bg:#fff0a6; --hl-green-bg:#d8f1bc; --hl-blue-bg:#d2e8fb; --hl-purple-bg:#e6d8f7; }
-  @media(max-width:430px){ .tab{font-size:11px;gap:3px;padding:9px 2px} .tab span{font-size:13px} }
-
-  .bib-bar{display:flex;align-items:center;gap:6px;margin-bottom:7px}
-  .bib-pick{flex:1;min-width:0;display:flex;align-items:center;gap:7px;padding:10px 12px;border-radius:12px;
-    background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);text-align:left}
-  .bib-pick .ic{font-size:17px;flex:none}
-  .bib-pick .tt{flex:1;min-width:0;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:16px;font-weight:800;
-    letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .bib-pick .tt small{font-family:Pretendard,system-ui,sans-serif;font-size:11px;font-weight:500;color:var(--ink3);margin-left:4px}
-  .bib-pick .car{flex:none;font-size:12px;color:var(--ink3)}
-  .bib-chb{flex:none;width:40px;height:40px;border-radius:11px;background:var(--card2);border:1px solid var(--line);
-    font-size:18px;color:var(--ink2);line-height:1}
-  .bib-chb:disabled{opacity:.3}
-  .bib-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 2px 8px;font-size:11.5px;color:var(--ink3)}
-  .bib-verb{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;
-    background:color-mix(in srgb,var(--seal) 10%,var(--card));border:1px solid color-mix(in srgb,var(--seal) 30%,var(--line));
-    color:var(--seal);font-size:11px;font-weight:700}
-  .bib-verb.krv{background:var(--card2);border-color:var(--line);color:var(--ink2)}
-  .bib-verb.alt{background:color-mix(in srgb,var(--vpt) 12%,var(--card));border-color:color-mix(in srgb,var(--vpt) 34%,var(--line));color:var(--vpt)}
-  .bib-verb .car{font-size:9px;opacity:.78;margin-left:1px}
-  /* 역본 선택 메뉴 (v21) */
-  .bib-vmenu{margin:0 0 8px;padding:7px 8px 6px;border-radius:13px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
-  .bib-vmenu .vm-hd{display:flex;align-items:center;justify-content:space-between;padding:1px 4px 5px}
-  .bib-vmenu .vm-hd b{font-size:12px;color:var(--ink2);letter-spacing:.2px}
-  .bib-vmenu .vm-hd button{width:26px;height:26px;border-radius:8px;background:var(--card2);border:1px solid var(--line);font-size:11px;line-height:1}
-  .vopt{display:flex;align-items:center;gap:7px;width:100%;padding:9px 8px;border-radius:10px;text-align:left;font-size:13.5px;font-weight:700;color:var(--ink)}
-  .vopt+.vopt{margin-top:2px}
-  .vopt:active{background:var(--card2)}
-  .vopt .chk{flex:none;width:16px;text-align:center;color:var(--seal);font-size:13px;font-weight:800;opacity:0}
-  .vopt .lb{flex:none}
-  .vopt .sub{margin-left:auto;font-size:10.5px;font-weight:500;color:var(--ink3);text-align:right}
-  .vopt.on{background:color-mix(in srgb,var(--seal) 10%,var(--card));box-shadow:inset 3px 0 0 var(--seal)}
-  .vopt.on .chk{opacity:1}
-  .bib-bmbtn{padding:3px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);
-    font-size:11px;color:var(--ink2);font-weight:600}
-  .bib-bmbtn b{color:var(--gold)}
-
-  .bib-search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);
-    border-radius:12px;padding:8px 11px;box-shadow:var(--shadow);margin-bottom:8px}
-  .bib-search input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:14px}
-  .bib-search .x{flex:none;width:24px;height:24px;border-radius:50%;background:var(--card2);color:var(--ink2);font-size:13px;line-height:1}
-  .bib-hint{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 10px}
-  .bib-hint button{padding:5px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:11.5px;color:var(--ink2)}
-  .bib-hint button b{color:var(--seal);font-weight:700;margin-right:3px}
-
-  .vlist{display:flex;flex-direction:column;gap:3px}
-  .vrow{display:flex;gap:9px;width:100%;text-align:left;padding:8px 10px 8px 9px;border-radius:11px;
-    background:var(--card);border:1px solid var(--line2)}
-  .vrow:active{background:var(--card2)}
-  .vrow .vn{flex:none;min-width:24px;font-size:11.5px;font-weight:800;color:var(--seal);font-variant-numeric:tabular-nums;padding-top:3px;text-align:right}
-  .vrow .vt{flex:1;min-width:0;font-family:"Noto Serif KR","Noto Serif",Hahmlet,serif;font-size:var(--bib-fs,15.5px);line-height:1.72;
-    letter-spacing:-.25px;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
-  .vrow.dim{background:transparent;border-style:dashed}
-  .vrow.dim .vt{color:var(--ink3);font-family:inherit;font-size:12.5px}
-  .vrow .vt .orig-gr,.vrow .vt .orig-he{font-size:1.02em}
-  /* 형광펜 — 절 전체 배경에 색칠. 글자색(--ink)은 라이트/다크에서 그대로 대비를 지킨다 */
-  .vrow.hl-pink{background:var(--hl-pink-bg);border-color:color-mix(in srgb,var(--hl-pink) 45%,var(--line))}
-  .vrow.hl-orange{background:var(--hl-orange-bg);border-color:color-mix(in srgb,var(--hl-orange) 45%,var(--line))}
-  .vrow.hl-yellow{background:var(--hl-yellow-bg);border-color:color-mix(in srgb,var(--hl-yellow) 48%,var(--line))}
-  .vrow.hl-green{background:var(--hl-green-bg);border-color:color-mix(in srgb,var(--hl-green) 45%,var(--line))}
-  .vrow.hl-blue{background:var(--hl-blue-bg);border-color:color-mix(in srgb,var(--hl-blue) 45%,var(--line))}
-  .vrow.hl-purple{background:var(--hl-purple-bg);border-color:color-mix(in srgb,var(--hl-purple) 45%,var(--line))}
-  .vrow.dim.hl-pink,.vrow.dim.hl-orange,.vrow.dim.hl-yellow,.vrow.dim.hl-green,.vrow.dim.hl-blue,.vrow.dim.hl-purple{border-style:solid}
-  /* 절을 눌렀을 때의 선택 표시 */
-  .vrow.sel{border-color:color-mix(in srgb,var(--seal) 55%,var(--line));box-shadow:inset 3px 0 0 var(--seal)}
-  .vrow.sel:not(.hl-pink):not(.hl-orange):not(.hl-yellow):not(.hl-green):not(.hl-blue):not(.hl-purple){background:color-mix(in srgb,var(--seal) 11%,var(--card))}
-  .vrow .vflags{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:2px;font-size:11px;line-height:1.1}
-  .vrow .vf.bm{color:var(--gold)}
-  .vrow .vf.note{color:var(--seal)}
-  .vrow.flash{animation:vflash 1.6s ease-out}
-  @keyframes vflash{0%{background:color-mix(in srgb,var(--seal) 22%,var(--card))}100%{background:var(--card)}}
-  .bib-empty{margin-top:12px;padding:22px 14px;text-align:center;color:var(--ink3);font-size:12.5px;border:1px dashed var(--line);border-radius:14px;line-height:1.7}
-
-  .sres{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:var(--card);
-    border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:6px}
-  .sres:active{background:var(--card2)}
-  .sres .top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
-  .sres .sid{flex:none;padding:1px 7px;border-radius:7px;background:color-mix(in srgb,var(--seal) 11%,var(--card));
-    border:1px solid color-mix(in srgb,var(--seal) 32%,var(--line));color:var(--seal);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
-  .sres .lm{font-family:"Noto Serif","Times New Roman",serif;font-size:16.5px;font-weight:600;line-height:1.2}
-  .sres .lm.he{font-family:"Noto Serif Hebrew","Noto Serif",serif}
-  .sres .tr{font-size:11.5px;color:var(--ink3)}
-  .sres .ps{font-size:10.5px;padding:1px 6px;border-radius:6px;background:var(--card2);border:1px solid var(--line2);color:var(--ink2)}
-  .sres .ko{display:block;margin-top:4px;font-size:12.5px;line-height:1.55;color:var(--ink2);
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .srch-count{margin:0 2px 7px;font-size:11.5px;color:var(--ink3)}
-  .srch-count b{color:var(--ink)}
-
-  /* 목차 검색 (3열 + 초성 키패드) */
-  .bib-toc{background:var(--card);z-index:140}
-  .bt-hd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;
-    background:var(--seal);color:#fff6ea}
-  .bt-hd h2{margin:0;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:17px;font-weight:800;letter-spacing:-.3px}
-  .bt-hd button{width:34px;height:34px;border-radius:9px;background:rgba(255,246,234,.14);color:#fff6ea;font-size:16px;line-height:1}
-  .bt-cols{flex:1;min-height:0;display:grid;grid-template-columns:1.82fr 1fr .92fr;overflow:hidden}
-  .bt-col{overflow-y:auto;-webkit-overflow-scrolling:touch;border-right:1px solid var(--line);background:var(--card)}
-  .bt-col:last-child{border-right:0}
-  .bt-cat{position:sticky;top:0;z-index:1;padding:5px 9px;background:var(--card2);border-bottom:1px solid var(--line);
-    font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:.2px}
-  .bt-book{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line2)}
-  .bt-book .ab{flex:none;min-width:25px;text-align:center;color:var(--seal);font-size:12px;font-weight:800;letter-spacing:-.3px}
-  .bt-book .nm{flex:1;min-width:0;font-size:13.5px;font-weight:650;line-height:1.25;letter-spacing:-.3px}
-  .bt-book .nm small{display:block;font-size:10px;font-weight:400;color:var(--ink3);letter-spacing:0}
-  .bt-book.on{background:color-mix(in srgb,var(--seal) 12%,var(--card))}
-  .bt-chap,.bt-vs{display:block;width:100%;padding:11px 2px;text-align:center;font-size:13px;color:var(--ink);
-    border-bottom:1px solid var(--line2);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
-  .bt-chap b,.bt-vs b{font-weight:700}
-  .bt-chap.on,.bt-vs.on{background:color-mix(in srgb,var(--seal) 14%,var(--card));color:var(--seal);font-weight:800;
-    box-shadow:inset 3px 0 0 var(--seal)}
-  .bt-nores{padding:18px 10px;font-size:12px;color:var(--ink3);line-height:1.6;text-align:center}
-  .bt-foot{flex:none;border-top:1px solid var(--line);background:var(--card2);
-    padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
-  .bt-fieldrow{display:flex;align-items:center;gap:6px;margin-bottom:7px}
-  .bt-q{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 34px 10px 12px;font-size:15px;font-weight:700;
-    background:var(--card);outline:none;text-align:center;letter-spacing:.5px;color:var(--ink)}
-  .bt-q::placeholder{color:var(--seal);opacity:.95;font-weight:800}
-  .bt-q:focus{border-color:var(--seal)}
-  .bt-qwrap{position:relative;flex:1;min-width:0;display:flex}
-  .bt-qx{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;
-    background:var(--card2);color:var(--ink2);font-size:12px;line-height:1}
-  .bt-kb{flex:none;width:40px;height:40px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-size:16px}
-  .bt-keys{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-  .bt-keys button{padding:8px 0;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:16px;font-weight:700;color:var(--ink)}
-  .bt-keys button:active{background:var(--seal);color:#fff6ea}
-  .bt-keys button.bk{font-size:14px;font-weight:600}
-
-  /* 절 원어 분해 시트 */
-  .bib-sheet{z-index:150;background:var(--sheet)}
-  .vs-head{flex:none;display:flex;align-items:center;gap:3px;padding:7px 7px;background:var(--card);border-bottom:1px solid var(--line)}
-  .vs-head .navb{flex:none;width:36px;height:36px;border-radius:10px;font-size:19px;color:var(--ink2);line-height:1}
-  .vs-head .navb:disabled{opacity:.22}
-  .vs-head .tt{flex:1;min-width:0;text-align:center;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:16px;font-weight:800;
-    letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .vs-head .icb{flex:none;width:36px;height:36px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:15px;line-height:1}
-  .vs-head .icb.on{color:var(--gold)}
-  .vs-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
-  .vs-vtext{padding:10px 14px 10px;font-family:"Noto Serif KR","Noto Serif",serif;font-size:15.5px;line-height:1.7;
-    letter-spacing:-.2px;color:var(--ink);word-break:keep-all}
-  .vs-vtext .ref{display:inline-block;margin-right:6px;font-size:11.5px;font-weight:800;color:var(--seal)}
-  .vs-band{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:12px 12px 14px;
-    background:linear-gradient(180deg,var(--vp),var(--vp2))}
-  .vs-band::-webkit-scrollbar{display:none}
-  .wcard{flex:none;min-width:86px;max-width:128px;padding:10px 9px 9px;border-radius:12px;text-align:center;
-    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--vp-ink);
-    display:flex;flex-direction:column;align-items:center;gap:2px}
-  .wcard.on{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.6);box-shadow:0 2px 12px rgba(0,0,0,.28)}
-  .wcard .wko{font-size:12.5px;font-weight:700;letter-spacing:-.2px;line-height:1.3;max-width:100%;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .wcard .wid{font-size:10.5px;color:rgba(248,241,248,.66);font-variant-numeric:tabular-nums}
-  .wcard .wlm{font-family:"Noto Serif","Times New Roman",serif;font-size:15px;font-weight:600;line-height:1.35;word-break:break-word}
-  .wcard .wlm.he{font-family:"Noto Serif Hebrew","Noto Serif",serif;direction:rtl;unicode-bidi:isolate}
-  .wcard .wpr{font-size:11px;color:rgba(248,241,248,.72)}
-  .wlab{flex:none;align-self:center;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.16);
-    color:var(--vp-ink);font-size:10.5px;font-weight:700;writing-mode:vertical-rl;letter-spacing:2px}
-  .vs-detail{padding:14px 15px 10px}
-  .vd-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .vd-lemma{font-family:"Noto Serif","Times New Roman",serif;font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.3px;color:var(--ink)}
-  .vd-lemma.he{font-family:"Noto Serif Hebrew","Noto Serif",serif}
-  .vd-id{flex:none;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card2);
-    font-size:12.5px;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums}
-  .vd-open{margin-left:auto;flex:none;padding:6px 11px;border-radius:10px;background:var(--seal);color:#fff6ea;font-size:12px;font-weight:700}
-  .vd-pron{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:5px;color:var(--vpt)}
-  .vd-pron b{font-size:15px;font-weight:700}
-  .vd-pron span{font-size:15px;font-weight:800}
-  .vd-pron em{font-style:normal;font-size:11px;padding:1px 7px;border-radius:6px;background:var(--card2);border:1px solid var(--line2);color:var(--ink2)}
-  .vd-sec{margin-top:12px}
-  .vd-sec .lbl{display:block;margin:0 0 4px;font-size:11px;font-weight:800;letter-spacing:.2px;color:var(--ink3)}
-  .vd-morph{display:inline-block;padding:7px 11px;border-radius:10px;background:var(--card2);border:1px solid var(--line2);
-    font-size:13px;font-weight:600;color:var(--ink);line-height:1.5}
-  .vd-ko{font-size:14.5px;line-height:1.65;letter-spacing:-.2px;color:var(--ink);word-break:keep-all}
-  .vd-kws{display:flex;flex-wrap:wrap;gap:5px}
-  .vd-kws span{padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--gold) 13%,transparent);
-    border:1px solid color-mix(in srgb,var(--gold) 28%,transparent);color:var(--gold);font-size:11.5px;font-weight:700}
-  .vd-rels{display:flex;flex-wrap:wrap;gap:6px}
-  .relchip{display:inline-flex;align-items:baseline;gap:5px;padding:6px 10px;border-radius:10px;background:var(--card);
-    border:1px solid var(--line);font-size:12px;color:var(--ink)}
-  .relchip b{color:var(--seal);font-weight:800;font-size:11.5px}
-  .relchip i{font-style:normal;font-family:"Noto Serif",serif;font-size:13.5px}
-  .relchip i.he{font-family:"Noto Serif Hebrew","Noto Serif",serif}
-  .relchip small{color:var(--ink3);font-size:10.5px}
-  .vd-eng{font-size:12px;line-height:1.55;color:var(--ink2);padding:9px 11px;border-radius:10px;background:var(--card2);border:1px solid var(--line2)}
-  .vd-eng b{display:block;font-size:10.5px;font-weight:700;color:var(--ink3);margin-bottom:2px}
-  .vs-actions{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));
-    border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(6px)}
-  .vs-actions button{flex:1;padding:11px 6px;border-radius:11px;background:var(--card2);border:1px solid var(--line);
-    font-size:12.5px;font-weight:700;color:var(--ink)}
-  .vs-actions button.main{background:var(--seal);color:#fff6ea;border-color:transparent}
-  .vs-empty{padding:26px 16px;text-align:center;color:var(--ink3);font-size:13px;line-height:1.7}
-
-  /* ── 절 클릭 하단 액션 시트 (v20) ── */
-  .act-back{position:fixed;inset:0;z-index:144;background:rgba(15,10,6,.08)}
-  html[data-theme="dark"] .act-back{background:rgba(0,0,0,.22)}
-  @media (prefers-color-scheme: dark){ html:not([data-theme="light"]) .act-back{background:rgba(0,0,0,.22)} }
-  .act-sheet{position:fixed;left:0;right:0;bottom:0;z-index:145;width:100%;max-width:560px;margin:0 auto;
-    padding:6px 12px calc(12px + env(safe-area-inset-bottom));
-    background:var(--sheet);border-top:1px solid var(--line);border-radius:18px 18px 0 0;
-    box-shadow:0 -16px 42px -18px rgba(0,0,0,.55);animation:actup .18s ease-out}
-  @keyframes actup{from{transform:translateY(38px);opacity:.5}to{transform:none;opacity:1}}
-  .act-grip{width:36px;height:4px;border-radius:99px;background:var(--line);margin:2px auto 7px}
-  .act-tt{text-align:center;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:16px;font-weight:800;letter-spacing:-.3px;
-    margin:0 0 9px;color:var(--ink)}
-  .act-hl{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 4px 12px}
-  .hldot{position:relative;flex:none;width:38px;height:38px;border-radius:50%;background:var(--h);border:2px solid transparent;
-    box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--h) 72%,#fff),0 1px 3px rgba(0,0,0,.2);transition:transform .12s}
-  .hldot:active{transform:scale(.92)}
-  .hldot.on{box-shadow:0 0 0 2px var(--sheet),0 0 0 4px var(--ink),inset 0 0 0 3px color-mix(in srgb,var(--h) 72%,#fff);transform:scale(1.06)}
-  .hldot.c-pink{--h:var(--hl-pink)} .hldot.c-orange{--h:var(--hl-orange)} .hldot.c-yellow{--h:var(--hl-yellow)}
-  .hldot.c-green{--h:var(--hl-green)} .hldot.c-blue{--h:var(--hl-blue)} .hldot.c-purple{--h:var(--hl-purple)}
-  .hldot.er{display:grid;place-items:center;background:var(--card2);border:1.5px solid var(--line);color:var(--ink2);box-shadow:none}
-  .hldot.er.dim{opacity:.5}
-  .act-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 0 10px}
-  .act-tools button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;border-radius:11px;
-    background:var(--card2);border:1px solid var(--line);font-size:12px;font-weight:650;color:var(--ink2)}
-  .act-tools .ic{font-size:18px;line-height:1.15;color:var(--ink)}
-  .act-tools button.on{background:color-mix(in srgb,var(--seal) 10%,var(--card2));border-color:color-mix(in srgb,var(--seal) 48%,var(--line));color:var(--seal)}
-  .act-tools button.on .ic{color:var(--seal)}
-  .act-bottom{display:flex;gap:6px}
-  .act-bottom button{flex:1;padding:11px 4px;border-radius:999px;background:var(--card2);border:1px solid var(--line);
-    font-size:13px;font-weight:700;color:var(--ink);letter-spacing:-.2px;white-space:nowrap}
-  .act-bottom button.main{flex:1.2;background:var(--seal);color:#fff6ea;border-color:transparent;box-shadow:0 4px 12px -6px rgba(142,47,34,.75)}
-  .act-bottom button:active{transform:scale(.98)}
-
-  /* 노트 입력 팝업 */
-  .bib-note{position:fixed;inset:0;z-index:158;background:rgba(15,10,6,.46);display:flex;align-items:center;justify-content:center;padding:18px}
-  .note-box{width:min(100%,420px);background:var(--sheet);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px 14px 12px}
-  .note-box h3{margin:0 0 8px;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:15.5px;font-weight:800;letter-spacing:-.3px}
-  .note-box textarea{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line);border-radius:11px;background:var(--card);
-    padding:10px 11px;font-size:14px;line-height:1.6;outline:none}
-  .note-box textarea:focus{border-color:var(--seal)}
-  .note-btns{display:flex;gap:6px;margin-top:10px}
-  .note-btns button{flex:1;padding:10px 6px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink)}
-  .note-btns button.main{background:var(--seal);color:#fff6ea;border-color:transparent}
-  .note-btns button.del{flex:0 0 auto;padding:10px 12px;color:var(--seal)}
-
-  /* 역본비교 시트 */
-  .bib-cmp{position:fixed;inset:0;z-index:155;background:rgba(15,10,6,.46);display:flex;align-items:flex-end;justify-content:center}
-  .cmp-panel{width:min(100%,620px);max-height:84dvh;display:flex;flex-direction:column;background:var(--sheet);
-    border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -16px 42px -18px rgba(0,0,0,.55);animation:actup .18s ease-out}
-  .cmp-hd{flex:none;display:flex;align-items:center;gap:8px;padding:12px 14px 8px}
-  .cmp-hd .tt{flex:1;min-width:0}
-  .cmp-hd .tt b{display:block;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:16px;font-weight:800;letter-spacing:-.3px}
-  .cmp-hd .tt span{display:block;font-size:11.5px;color:var(--ink2)}
-  .cmp-hd button{flex:none;width:34px;height:34px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:14px}
-  /* 역본비교 — 1열 세로 스택 (v21) */
-  .cmp-cols{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;padding:0 16px 4px}
-  .cmp-card{padding:11px 2px 13px;border-bottom:1px solid var(--line)}
-  .cmp-card:last-child{border-bottom:0}
-  .cmp-lab{display:block;margin:0 0 3px;font-size:11.5px;font-weight:800;letter-spacing:-.1px;color:var(--ink2)}
-  .cmp-card.gkj .cmp-lab{color:var(--seal)}
-  .cmp-card.rnksv .cmp-lab{color:var(--gold)}
-  .cmp-card.modern .cmp-lab{color:var(--vpt)}
-  .cmp-line{display:flex;gap:8px;align-items:flex-start}
-  .cmp-vn{flex:none;min-width:16px;padding-top:3px;font-size:11.5px;font-weight:700;color:var(--ink3);
-    font-variant-numeric:tabular-nums;text-align:right;line-height:1.5}
-  .cmp-txt{flex:1;min-width:0;font-family:"Noto Serif KR","Noto Serif",serif;font-size:17px;line-height:1.72;letter-spacing:-.25px;
-    word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
-  .cmp-miss{color:var(--ink3);font-size:14px}
-  .cmp-sub{margin-top:4px;font-size:10.5px;line-height:1.5;color:var(--ink3)}
-  .cmp-tools{flex:none;display:flex;justify-content:flex-end;padding:7px 12px 6px;background:var(--sheet)}
-  .cmp-tools button{padding:9px 16px;border-radius:999px;background:var(--ink);color:var(--paper);
-    font-size:12.5px;font-weight:800;letter-spacing:.1px;box-shadow:0 4px 12px -6px rgba(0,0,0,.5)}
-  .cmp-tools button:active{transform:scale(.97)}
-  .cmp-nav{flex:none;display:flex;align-items:center;gap:6px;padding:7px 12px calc(9px + env(safe-area-inset-bottom));
-    border-top:1px solid var(--line);background:var(--card2)}
-  .cmp-nav .cnav{flex:none;display:flex;align-items:center;gap:3px;padding:8px 10px;border-radius:10px;
-    font-size:11.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
-  .cmp-nav .cnav .ar{font-size:20px;line-height:1;color:var(--seal);font-weight:700}
-  .cmp-nav .cnav:disabled{opacity:.35}
-  .cmp-nav .cref{flex:1;min-width:0;text-align:center;padding:6px 4px}
-  .cmp-nav .cref b{display:block;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:16px;font-weight:800;
-    letter-spacing:-.3px;color:var(--seal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cmp-nav .cref small{display:block;margin-top:1px;font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
-  @media(max-width:360px){ .cmp-txt{font-size:15.5px} .hldot{width:34px;height:34px} }
-
-  /* 원어사전 상세 */
-  .bib-detail{z-index:160;background:var(--sheet)}
-  .sd-head{flex:none;display:flex;align-items:center;gap:8px;padding:9px 10px;background:var(--card);border-bottom:1px solid var(--line)}
-  .sd-head .icb{flex:none;width:36px;height:36px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:17px}
-  .sd-head .tt{flex:1;min-width:0;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:15.5px;font-weight:800;letter-spacing:-.3px}
-  .sd-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(30px + env(safe-area-inset-bottom))}
-  .sd-lemma{font-family:"Noto Serif","Times New Roman",serif;font-size:38px;font-weight:700;line-height:1.15;color:var(--ink)}
-  .sd-lemma.he{font-family:"Noto Serif Hebrew","Noto Serif",serif}
-  .sd-idrow{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
-  .sd-id{font-size:14px;font-weight:800;color:var(--seal);padding:2px 10px;border-radius:999px;
-    background:color-mix(in srgb,var(--seal) 10%,var(--card));border:1px solid color-mix(in srgb,var(--seal) 32%,var(--line))}
-  .sd-pron{font-size:15px;font-weight:700;color:var(--vpt)}
-  .sd-pron small{font-weight:500;font-size:12px;color:var(--ink3);margin-left:6px}
-  .sd-pos{font-size:11.5px;padding:2px 8px;border-radius:6px;background:var(--card2);border:1px solid var(--line2);color:var(--ink2)}
-  .sd-card{margin-top:14px;padding:13px 14px;border-radius:13px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
-  .sd-card .lbl{display:block;margin:0 0 5px;font-size:11px;font-weight:800;letter-spacing:.2px;color:var(--ink3)}
-  .sd-komean{font-size:15.5px;line-height:1.65;letter-spacing:-.2px;color:var(--ink);word-break:keep-all}
-  .sd-eng{font-size:12.5px;line-height:1.55;color:var(--ink2)}
-  .sd-eng p{margin:0 0 6px}
-  .sd-eng p:last-child{margin:0}
-  .sd-eng b{color:var(--ink3);font-weight:700;font-size:11px;margin-right:4px}
-  .sd-big{margin-top:4px}
-  .sd-btns{display:flex;gap:6px;margin-top:14px}
-  .sd-btns button{flex:1;padding:11px;border-radius:11px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;font-weight:700}
-  .sd-btns button.main{background:var(--seal);color:#fff6ea;border-color:transparent}
-  .bm-panel{margin-bottom:10px;padding:10px 11px;border-radius:13px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
-  .bm-panel h4{margin:0 0 6px;font-size:12px;color:var(--ink2)}
-  .bm-item{display:block;width:100%;text-align:left;padding:7px 4px;border-bottom:1px solid var(--line2);font-size:12.5px;color:var(--ink2);line-height:1.5}
-  .bm-item b{color:var(--seal);margin-right:5px}
 </style>
 </head>
 <body>
@@ -699,9 +301,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=Noto+Serif+KR:wght@400;600&family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Noto+Serif+Hebrew:wght@400;600&display=swap">
 <div class="wrap">
   <header class="plaque">
-    <div class="seal" style="padding:0;overflow:hidden"><img src="./icons/icon-192.png?v=24" alt="교회 사역 서재" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+    <div class="seal">書</div>
     <div style="min-width:0;flex:1">
-      <h1>교회 사역 서재</h1>
+      <h1>금천 사역서재</h1>
       <p class="sub" id="hdSub">불러오는 중…</p>
     </div>
     <button class="theme" id="setBtn" aria-label="설정">⚙</button>
@@ -711,242 +313,46 @@
   <nav class="tabs" role="tablist">
     <button class="tab is-on" data-tab="lib" role="tab"><span>📚</span>디지털 서재</button>
     <button class="tab" data-tab="song" role="tab"><span>🎵</span>찬양 서재</button>
-    <button class="tab" data-tab="ai" role="tab"><span>✍️</span>성경 연구</button>
-    <button class="tab" data-tab="bible" role="tab"><span>📖</span>성경·원어</button>
   </nav>
 
-  <!-- ══ 탭 1 · 디지털 서재 (v22 — 대분류 탭 + 시리즈 콤보박스 + 접기 카드) ══ -->
+  <!-- ══ 탭 1 · 디지털 서재 ══ -->
   <section class="pane" id="pane-lib">
     <div class="search">
-      <input id="libQ" placeholder="책 제목·시리즈 찾기 — 마가복음, WBC, 하우, 조직신학">
+      <input id="libQ" placeholder="책 제목으로 찾기 — 마가복음, WBC, 조직신학">
       <button class="x" id="libQX" hidden>×</button>
     </div>
-    <div class="chips" id="libChips" role="tablist" aria-label="서재 대분류"></div>
-    <div class="barrow">
-      <select class="sel ser" id="libSeries" aria-label="시리즈 선택"></select>
-      <select class="sel" id="libSort" aria-label="정렬">
-        <option value="b">시리즈·성경순</option>
+    <div class="chips" id="libChips"></div>
+    <div class="row">
+      <div class="left"><b id="libCount">—</b>권</div>
+      <select class="sel" id="libSort">
         <option value="t">제목순</option>
         <option value="p">쪽수 많은 순</option>
         <option value="n">노트북별</option>
       </select>
     </div>
-    <div class="row libinfo">
-      <div class="left"><b id="libCount">—</b>권 <span id="libWhere"></span></div>
-      <button class="linkbtn" id="libBackSeries" hidden>← 시리즈 목록</button>
-    </div>
-    <div class="sacc-list" id="libSeriesList" hidden></div>
     <div class="grid" id="libGrid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     <div class="more" id="libMoreWrap" hidden><button id="libMore">더 보기</button></div>
   </section>
 
-  <!-- ══ 탭 2 · 찬양 서재 (v22 — 대분류 탭 + 키 콤보박스 + 묶음 접기) ══ -->
+  <!-- ══ 탭 2 · 찬양 서재 ══ -->
   <section class="pane" id="pane-song" hidden>
     <div class="search">
       <input id="sgQ" placeholder="곡명으로 찾기 — 가나의 혼인 잔치, 136">
       <button class="x" id="sgQX" hidden>×</button>
     </div>
-    <div class="chips" id="sgChips" role="tablist" aria-label="찬양 구분"></div>
-    <div class="barrow">
-      <select class="sel ser" id="sgKey" aria-label="키 선택"></select>
-      <select class="sel" id="sgSort" aria-label="정렬">
+    <div class="chips" id="sgChips"></div>
+    <div class="chips" id="sgKeys"></div>
+    <div class="row">
+      <div class="left"><b id="sgCount">—</b>곡</div>
+      <select class="sel" id="sgSort">
         <option value="h">찬송가 번호순</option>
         <option value="g">가나다순</option>
       </select>
     </div>
-    <div class="row libinfo">
-      <div class="left"><b id="sgCount">—</b>곡 <span id="sgWhere"></span></div>
-    </div>
-    <div class="sacc-list" id="sgGroups" hidden></div>
     <div class="list" id="sgList"><div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div></div>
     <div class="more" id="sgMoreWrap" hidden><button id="sgMore">더 보기</button></div>
   </section>
 
-  <!-- ══ 탭 3 · 성경 연구 ══ -->
-  <section class="pane" id="pane-ai" hidden>
-    <div class="card">
-      <p class="lbl">본문</p>
-      <input class="pinput" id="aiPassage" placeholder="마가복음 2:1-12" autocomplete="off">
-      <div class="quick" id="aiQuick"></div>
-      <div class="routines" id="aiRoutines">
-        <button data-kind="설교 준비하자"><b>설교 준비하자</b><span>제목·서론·대지·결론</span></button>
-        <button data-kind="본문 분석해 줘"><b>본문 분석해 줘</b><span>10단계 다층위</span></button>
-        <button data-kind="구속사로 분석해 줘"><b>구속사로 분석</b><span>창조 → 완성</span></button>
-        <button data-kind="배경 연구해 줘"><b>배경 연구</b><span>역사·지리·관습</span></button>
-      </div>
-    </div>
-    <div class="status" id="aiStatus" hidden>
-      <div class="spin"></div>
-      <div class="tx"><b id="aiStage">주석을 찾는 중</b><br><span id="aiElapsed">0초</span></div>
-    </div>
-    <div class="err" id="aiErr" hidden></div>
-    <div class="aiwrap" id="aiOut" hidden>
-      <div class="ai-meta" id="aiMeta"></div>
-      <div class="srcs" id="aiSrcs"></div>
-      <article class="md" id="aiMd"></article>
-      <div class="ai-actions">
-        <button id="aiCopy">복사</button>
-        <button id="aiAgain">다시 만들기</button>
-      </div>
-      <div class="follow">
-        <textarea id="aiQ" placeholder="이어서 물어보기 — 예: 2대지를 더 깊게, 예화 3안 보여 줘"></textarea>
-        <button id="aiAsk">이어서 묻기</button>
-      </div>
-    </div>
-    <div class="empty" id="aiEmpty">본문을 적고 루틴을 누르면<br>서재 주석에서 근거 쪽을 찾아 답합니다.</div>
-  </section>
-
-  <!-- ══ 탭 4 · 성경·원어 ══ -->
-  <section class="pane" id="pane-bible" hidden>
-    <div class="bib-bar">
-      <button class="bib-pick" id="bibPick" title="성경 목차 검색">
-        <span class="ic">📖</span>
-        <span class="tt" id="bibPickTt">성경 불러오는 중…</span>
-        <span class="car">▾</span>
-      </button>
-      <button class="bib-chb" id="bibPrevCh" title="이전 장">‹</button>
-      <button class="bib-chb" id="bibNextCh" title="다음 장">›</button>
-    </div>
-    <div class="bib-meta">
-      <button class="bib-verb" id="bibVerBtn" title="역본 선택 — 개역개정·표준새번역·현대어성경·개역한글">개역개정 <span class="car">▾</span></button>
-      <span id="bibVerNote"></span>
-      <button class="bib-bmbtn" id="bibFontDown" style="margin-left:auto" title="글자 작게">A－</button>
-      <button class="bib-bmbtn" id="bibFontUp" title="글자 크게">A＋</button>
-      <button class="bib-bmbtn" id="bibBmBtn">★ 북마크 <b id="bibBmCount">0</b></button>
-    </div>
-    <!-- ══ 역본 선택 메뉴 (v21) ══ -->
-    <div class="bib-vmenu" id="bibVerMenu" hidden role="menu" aria-label="역본 선택">
-      <div class="vm-hd"><b>역본 선택</b><button id="bibVerMenuClose" aria-label="닫기">✕</button></div>
-      <button class="vopt" data-v="gkj" role="menuitemradio" aria-checked="false"><span class="chk">✓</span><span class="lb">개역개정</span><span class="sub">드라이브 · 최우선</span></button>
-      <button class="vopt" data-v="rnksv" role="menuitemradio" aria-checked="false"><span class="chk">✓</span><span class="lb">표준새번역</span><span class="sub">드라이브 · 비공개</span></button>
-      <button class="vopt" data-v="modern" role="menuitemradio" aria-checked="false"><span class="chk">✓</span><span class="lb">현대어성경</span><span class="sub">드라이브 · 비공개</span></button>
-      <button class="vopt" data-v="krv" role="menuitemradio" aria-checked="false"><span class="chk">✓</span><span class="lb">개역한글</span><span class="sub">내장 · 공개 도메인</span></button>
-    </div>
-    <div class="bm-panel" id="bibBmPanel" hidden></div>
-    <div class="bib-search">
-      <span>🔎</span>
-      <input id="bibQ" placeholder="원어사전 찾기 — G26 · 아가페 · 헤세드 · 사랑" autocomplete="off" spellcheck="false">
-      <button class="x" id="bibQX" hidden>×</button>
-    </div>
-    <div class="bib-hint" id="bibHint"></div>
-    <div id="bibSearchPanel" hidden></div>
-    <div class="vlist" id="bibVerses"><div class="skel" style="height:46px"></div><div class="skel" style="height:46px"></div><div class="skel" style="height:46px"></div></div>
-  </section>
-</div>
-
-<!-- ══ 성경 목차 검색 (3열 + 초성 키패드) ══ -->
-<div class="overlay bib-toc" id="bibToc" hidden>
-  <header class="bt-hd">
-    <h2>성경목차검색</h2>
-    <button id="btClose" aria-label="닫기">✕</button>
-  </header>
-  <div class="bt-cols">
-    <div class="bt-col" id="btBooks"></div>
-    <div class="bt-col" id="btChaps"></div>
-    <div class="bt-col" id="btVerses"></div>
-  </div>
-  <footer class="bt-foot">
-    <div class="bt-fieldrow">
-      <div class="bt-qwrap">
-        <input class="bt-q" id="btQ" autocomplete="off" spellcheck="false" enterkeyhint="go">
-        <button class="bt-qx" id="btQX" hidden aria-label="지우기">✕</button>
-      </div>
-      <button class="bt-kb" id="btKb" title="키보드로 입력">⌨</button>
-    </div>
-    <div class="bt-keys" id="btKeys">
-      <button data-k="ㄱ">ㄱ</button><button data-k="ㄴ">ㄴ</button><button data-k="ㄷ">ㄷ</button><button data-k="ㄹ">ㄹ</button><button data-k="ㅁ">ㅁ</button>
-      <button data-k="ㅂ">ㅂ</button><button data-k="ㅅ">ㅅ</button><button data-k="ㅇ">ㅇ</button><button data-k="ㅈ">ㅈ</button><button data-k="ㅊ">ㅊ</button>
-      <button data-k="ㅋ">ㅋ</button><button data-k="ㅌ">ㅌ</button><button data-k="ㅍ">ㅍ</button><button data-k="ㅎ">ㅎ</button><button data-k="back" class="bk">⌫</button>
-    </div>
-  </footer>
-</div>
-
-<!-- ══ 절 클릭 하단 액션 시트 (v20) ══ -->
-<div class="act-back" id="bibActBack" hidden></div>
-<div class="act-sheet" id="bibAct" hidden role="dialog" aria-modal="true" aria-label="절 메뉴">
-  <div class="act-grip"></div>
-  <div class="act-tt" id="actTitle">—</div>
-  <div class="act-hl" id="actHl">
-    <button class="hldot c-pink" data-c="pink" title="분홍 형광펜" aria-label="분홍 형광펜" aria-pressed="false"></button>
-    <button class="hldot c-orange" data-c="orange" title="주황 형광펜" aria-label="주황 형광펜" aria-pressed="false"></button>
-    <button class="hldot c-yellow" data-c="yellow" title="노랑 형광펜" aria-label="노랑 형광펜" aria-pressed="false"></button>
-    <button class="hldot c-green" data-c="green" title="초록 형광펜" aria-label="초록 형광펜" aria-pressed="false"></button>
-    <button class="hldot c-blue" data-c="blue" title="파랑 형광펜" aria-label="파랑 형광펜" aria-pressed="false"></button>
-    <button class="hldot c-purple" data-c="purple" title="보라 형광펜" aria-label="보라 형광펜" aria-pressed="false"></button>
-    <button class="hldot er" data-c="" title="형광펜 지우기" aria-label="형광펜 지우기"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M15.5 4.5 20 9l-8.7 8.7H7.1L4 14.6z"/><path d="M9.7 9.7 15 15"/><path d="M4 20h16"/></svg></button>
-  </div>
-  <div class="act-tools">
-    <button id="actBm" aria-pressed="false"><span class="ic">☆</span><span class="lb">북마크</span></button>
-    <button id="actCopy"><span class="ic">⧉</span><span class="lb">복사</span></button>
-    <button id="actNote" aria-pressed="false"><span class="ic">✎</span><span class="lb">노트</span></button>
-  </div>
-  <div class="act-bottom">
-    <button id="actCmp">역본비교</button>
-    <button id="actStrong" class="main">원어사전</button>
-    <button id="actCancel">취소</button>
-  </div>
-</div>
-
-<!-- ══ 절 노트 입력 팝업 ══ -->
-<div class="bib-note" id="bibNote" hidden>
-  <div class="note-box" role="dialog" aria-modal="true" aria-label="절 노트">
-    <h3 id="noteTitle">노트</h3>
-    <textarea id="noteText" placeholder="한 줄 메모 — 예: 성령의 능력, 증인" autocomplete="off"></textarea>
-    <div class="note-btns">
-      <button id="noteDel" class="del" hidden>삭제</button>
-      <button id="noteCancel">취소</button>
-      <button id="noteSave" class="main">저장</button>
-    </div>
-  </div>
-</div>
-
-<!-- ══ 역본비교 시트 (v21 — 1열 세로 스택 · 절 이동 바 · 모두복사) ══ -->
-<div class="bib-cmp" id="bibCmp" hidden>
-  <div class="cmp-panel" role="dialog" aria-modal="true" aria-label="역본비교">
-    <div class="cmp-hd">
-      <div class="tt"><b>역본비교</b><span>개역개정 · 표준새번역 · 현대어성경 · 개역한글</span></div>
-      <button id="cmpClose" aria-label="닫기">✕</button>
-    </div>
-    <div class="cmp-cols" id="cmpCols"></div>
-    <div class="cmp-tools"><button id="cmpCopy">모두복사</button></div>
-    <div class="cmp-nav">
-      <button id="cmpPrev" class="cnav" aria-label="이전 절"><span class="ar">‹</span><small id="cmpPrevN"></small></button>
-      <div class="cref"><b id="cmpRef">—</b><small id="cmpNavSub"></small></div>
-      <button id="cmpNext" class="cnav" aria-label="다음 절"><small id="cmpNextN"></small><span class="ar">›</span></button>
-    </div>
-  </div>
-</div>
-
-<!-- ══ 절 원어 분해 시트 ══ -->
-<div class="overlay bib-sheet" id="bibSheet" hidden>
-  <header class="vs-head">
-    <button class="navb" id="vsPrev" title="이전 절">‹</button>
-    <div class="tt" id="vsTitle">—</div>
-    <button class="navb" id="vsNext" title="다음 절">›</button>
-    <button class="icb" id="vsSearch" title="원어사전 검색">🔍</button>
-    <button class="icb" id="vsBm" title="북마크">☆</button>
-    <button class="icb" id="vsClose" title="닫기">✕</button>
-  </header>
-  <div class="vs-body" id="vsBody">
-    <div class="vs-vtext" id="vsVtext"></div>
-    <div class="vs-band" id="vsBand"></div>
-    <div class="vs-detail" id="vsDetail"></div>
-  </div>
-  <footer class="vs-actions">
-    <button id="vsCopy">복사하기</button>
-    <button id="vsBmBtn">☆ 북마크</button>
-    <button class="main" id="vsDictBtn">원어사전 상세</button>
-  </footer>
-</div>
-
-<!-- ══ 원어사전 상세 ══ -->
-<div class="overlay bib-detail" id="bibDetail" hidden>
-  <header class="sd-head">
-    <button class="icb" id="sdClose" aria-label="뒤로">‹</button>
-    <div class="tt" id="sdTitle">원어사전</div>
-    <button class="icb" id="sdSearch" title="원어사전 검색">🔎</button>
-  </header>
-  <div class="sd-body" id="sdBody"></div>
 </div>
 
 <!-- ══ 리더 ══ -->
@@ -1033,8 +439,8 @@
 <!-- ══ 로그인 문 ══ -->
 <div class="gate" id="gate" hidden>
   <div class="gate-box">
-    <div class="seal" style="margin:0 auto 14px;width:56px;height:56px;padding:0;overflow:hidden"><img src="./icons/icon-192.png?v=24" alt="교회 사역 서재" style="width:100%;height:100%;object-fit:cover;display:block"></div>
-    <h2>교회 사역 서재</h2>
+    <div class="seal" style="margin:0 auto 14px;width:56px;height:56px;font-size:26px">書</div>
+    <h2>금천 사역서재</h2>
     <p id="gateMsg">동주 님 구글 계정으로 열면 서재가 열립니다.<br>서재 목록·책·악보는 드라이브에서 바로 받아옵니다.</p>
     <button id="gateBtn" class="gate-btn">구글 계정으로 열기</button>
     <p class="gate-fine">이 기기에서만 쓰는 로그인입니다. 서재 자료는 앱에 저장되지 않습니다.<br>
@@ -1054,17 +460,6 @@
       <p class="set-line" id="who">—</p>
       <button class="set-btn" id="signOut">다른 계정으로 바꾸기</button>
       <hr class="set-hr">
-      <p class="lbl">성경 연구 AI — 제미나이 키</p>
-      <p class="set-note" id="keyNote">드라이브의 <b>사역서재_설정.json</b>에 <code>geminiKey</code>가 있으면 자동으로 씁니다. 없을 때만 여기에 넣어 주세요. 이 기기(브라우저)에만 저장됩니다.</p>
-      <input class="pinput" id="keyInput" type="password" placeholder="AIza로 시작하는 키" autocomplete="off" spellcheck="false">
-      <button class="set-btn" id="keySave">이 기기에 저장</button>
-      <p class="set-note" id="keyState"></p>
-      <p class="lbl" style="margin-top:16px">AI 응답 방식</p>
-      <select class="sel" id="speedSel" style="width:100%;padding:9px">
-        <option value="std">표준 — 가장 좋은 결과(gemini-3.7-flash)</option>
-        <option value="fast">빠름 — 답이 빨리 나옴(gemini-3.1-flash-lite)</option>
-      </select>
-      <hr class="set-hr">
       <p class="lbl">앱</p>
       <p class="set-line" id="appVer">—</p>
       <button class="set-btn" id="swUpdate">새 판 확인</button>
@@ -1075,12 +470,10 @@
 <div class="toast" id="toast"></div>
 
 
-<script src="./config.js?v=25"></script>
-<script src="./js/auth.js?v=25"></script>
-<script src="./js/data.js?v=25"></script>
-<script src="./js/ai.js?v=25"></script>
-<script src="./js/bible.js?v=25"></script>
-<script src="./js/app.js?v=25"></script>
+<script src="./config.js?v=19"></script>
+<script src="./js/auth.js?v=19"></script>
+<script src="./js/data.js?v=19"></script>
+<script src="./js/app.js?v=19"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
