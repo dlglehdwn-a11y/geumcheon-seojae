@@ -185,6 +185,9 @@
   // 아직 목록에 없는 시리즈(호크마·그랜드·카리스·아가페 등)도 들어오면 제목으로 바로 잡히게 예비 규칙을 둔다.
   function classifyBook(t, f, n){
     var T = t || '', F = f || '', N = n || '';
+    // ── 기타 자료(찬양·만화) — 제목의 다른 낱말에 먼저 걸리지 않게 맨 앞에서 ──
+    if(F === '찬양') return ['etc', '찬양·악보 자료'];
+    if(F === '만화') return ['etc', '만화·특강'];
     // ── 주석 시리즈 ──
     if(F === 'HOW주석' || /HOW\s*주석|HOW\s*\d{2}/i.test(T)) return ['commentary', 'HOW 주석 (하우)'];
     if(F === 'WBC 주석' || /WBC/.test(T)) return ['commentary', 'WBC 주석'];
@@ -247,8 +250,6 @@
     if(F === '목회학') return ['ministry', '목회학'];
     if(F === '교육학') return ['ministry', /제자훈련/.test(T) ? '제자훈련 시리즈' : '교육학'];
     // ── 기타 자료 ──
-    if(F === '찬양') return ['etc', '찬양·악보 자료'];
-    if(F === '만화') return ['etc', '만화·특강'];
     return ['etc', F || '분류 없음'];
   }
 
