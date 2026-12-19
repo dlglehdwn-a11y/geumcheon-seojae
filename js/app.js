@@ -550,6 +550,12 @@
         if(B.open === nm){ B.open = ''; }
         else { B.open = nm; B.shown = 60; }
         renderLib();
+        // 펼친 카드가 화면 밖으로 밀리지 않게 그 자리를 보여 준다
+        if(B.open){
+          var now = null;
+          $$('#libSeriesList .sacc').forEach(function(x){ if(x.dataset.ser === B.open) now = x; });
+          if(now && now.scrollIntoView) try { now.scrollIntoView({ block:'nearest' }); } catch(e){}
+        }
       };
     });
     libBindBooks('#libSeriesList');
@@ -573,9 +579,9 @@
       var p = v.split('|');
       B.cat = p[0]; B.series = p[1]; B.open = ''; B.shown = 60;
       LS.set('libcat', B.cat);
-      renderLibChips(); renderLibSelect(); renderLib(); return;
+      renderLibChips(); renderLibSelect(); renderLib(); window.scrollTo(0, 0); return;
     }
-    B.series = v; B.open = ''; B.shown = 60; renderLib();
+    B.series = v; B.open = ''; B.shown = 60; renderLib(); window.scrollTo(0, 0);
   };
   $('#libBackSeries').onclick = function(){ B.series = '__all'; B.open = ''; B.shown = 60; renderLibSelect(); renderLib(); };
 
