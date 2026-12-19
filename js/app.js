@@ -54,7 +54,7 @@
   }
 
   // ══════════ 폰 뒤로가기(히스토리) ══════════
-  // 겹쳐 열린 화면(서재 → 리더 → 목차/책 안 검색, 찬양 → 악보)을 뒤로가기로 한 겹씩 닫는다.
+  // 겹쳐 열린 화면(서재 → 리더 → 목차/책 안 검색, 성경 → 절 메뉴·원어 시트)을 뒤로가기로 한 겹씩 닫는다.
   // Apps Script 샌드박스 iframe에서는 pushState(state, url)처럼 경로를 넘기면 SecurityError가 나므로
   // URL 인자 없이(state만) 넘기고, 그것도 막히는 환경에서는 해시(#svN)로 대신한다.
   var NAV = { mode: 'none', stack: [] };
@@ -90,7 +90,6 @@
     else if(layer === 'find') $('#rdFind').hidden = true;
     else if(layer === 'reader'){ $('#tocBack').hidden = true; $('#rdFind').hidden = true; $('#reader').hidden = true; srcDestroyDoc(); }
     else if(layer === 'srcpdf') hideSrcModal();
-    else if(layer === 'viewer') $('#viewer').hidden = true;
     else if(layer === 'biptoc') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseToc(); }
     else if(layer === 'vact') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseAct(); }
     else if(layer === 'vnote') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseNote(); }
@@ -153,12 +152,11 @@
   applyTheme();
 
   // ── 탭 ──
-  var TABS = { lib: '#pane-lib', song: '#pane-song', bible: '#pane-bible' };
+  var TABS = { lib: '#pane-lib', bible: '#pane-bible' };
   function showTab(k, silent){
     Object.keys(TABS).forEach(function(x){ $(TABS[x]).hidden = (x!==k); });
     $$('.tab').forEach(function(b){ b.classList.toggle('is-on', b.dataset.tab===k); });
     window.scrollTo(0,0);
-    if(k==='song' && !S.loaded) loadSongs();
     if(k==='bible' && window.SEOJAE && SEOJAE.Bible) { try { SEOJAE.Bible.open(); } catch(e){} }
     if(silent) return;
     // 다른 탭으로 이동도 히스토리에 쌓아 두어, 폰 뒤로가기로 첫 탭(디지털 서재)에 돌아오게 한다
@@ -1207,258 +1205,6 @@
     doFind(q);
   };
 
-  // ══════════ 찬양 (v22 — 대분류 탭 + 키·정렬 콤보박스 + 묶음 접기) ══════════
-  var S = { all: [], loaded:false, loading:false, q:'', key:'', cat:'', open:'', shown:30, sort:'h', keys:[], autoOpen:true };
-  var SONG_ORDER = ['C','D','E','F','G','A','Bb','B','Eb','Ab','F#','Db','Am','Em','Dm','Bm','Gm','Cm','Fm'];
-  var SONG_INIT = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
-  function loadSongs(){
-    if(S.loading) return; S.loading = true;
-    $('#sgGroups').hidden = true; $('#sgGroups').innerHTML = '';
-    $('#sgList').hidden = false;
-    $('#sgList').innerHTML = '<div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div>';
-    call('songs').then(function(r){
-      S.all = r.songs.map(function(x){
-        return { n:x[0], c:x[1], h:x[2], a:x[3], ks:x[4]?x[4].split(','):[], p:x[5], t:x[6]?x[6].split(','):[], hc:x[7], hs:x[8], nSc:x[9] };
-      });
-      S.loaded = true; S.loading = false;
-      var cnt = {};
-      S.all.forEach(function(s){ s.ks.forEach(function(k){ cnt[k]=(cnt[k]||0)+1; }); });
-      S.keys = Object.keys(cnt).map(function(k){ return [k,cnt[k]]; });
-      S.keys.sort(function(a,b){ var ia=SONG_ORDER.indexOf(a[0]), ib=SONG_ORDER.indexOf(b[0]); if(ia<0)ia=99; if(ib<0)ib=99; return (ia-ib)||(b[1]-a[1]); });
-      S.autoOpen = true;
-      renderSongChips(); renderSongKeySelect(); renderSongs();
-    }).catch(function(e){
-      S.loading = false;
-      if(isAuthErr(e)){ showAuthExpired($('#sgList'), loadSongs, e.code === 'ACCOUNT' ? e.message : ''); return; }
-      $('#sgList').innerHTML = '<div class="empty">'+esc(e.message)+'</div>';
-    });
-  }
-  function renderSongChips(){
-    var box = $('#sgChips'); if(!box) return;
-    var hN = 0, cN = 0;
-    S.all.forEach(function(s){ if(s.c === 'h') hN++; else cN++; });
-    var cats = [['', '전체', S.all.length], ['h', '찬송가', hN], ['c', 'CCM', cN]];
-    box.innerHTML = cats.map(function(c){
-      return '<button class="chip'+(S.cat===c[0]?' is-on':'')+'" data-c="'+c[0]+'" role="tab">'+c[1]+'<b>'+c[2].toLocaleString('ko-KR')+'</b></button>';
-    }).join('');
-    $$('#sgChips .chip').forEach(function(b){ b.onclick = function(){ setSongCat(b.dataset.c); }; });
-  }
-  function renderSongKeySelect(){
-    var sel = $('#sgKey'); if(!sel) return;
-    var html = '<option value="">모든 키 ('+S.all.length.toLocaleString('ko-KR')+'곡)</option>';
-    S.keys.forEach(function(x){ html += '<option value="'+esc(x[0])+'">키 '+esc(x[0])+' ('+x[1].toLocaleString('ko-KR')+'곡)</option>'; });
-    sel.innerHTML = html;
-    sel.value = S.key;
-    if(sel.value !== S.key) sel.value = '';
-  }
-  function songClearSearch(){
-    if(!S.q) return;
-    var el = $('#sgQ'); if(el) el.value = '';
-    var x = $('#sgQX'); if(x) x.hidden = true;
-    S.q = '';
-  }
-  function setSongCat(k){
-    songClearSearch();
-    S.cat = k; S.open = ''; S.shown = 30; S.autoOpen = true;
-    renderSongChips(); renderSongs();
-    window.scrollTo(0, 0);
-  }
-  function songMatch(s, q){
-    var hay = s.n + ' ' + (s.h ? ('찬송가 ' + s.h + ' ' + s.h) : '') + ' ' + (s.a||'') + ' ' + s.ks.join(' ') + ' ' + (s.t||[]).join(' ');
-    return hay.toLowerCase().indexOf(q) >= 0;
-  }
-  function songFiltered(){
-    var q = S.q.trim().toLowerCase();
-    var out;
-    if(q){
-      out = S.all.filter(function(s){ return songMatch(s, q); });
-    } else {
-      out = S.all.filter(function(s){
-        if(S.cat && s.c !== S.cat) return false;
-        if(S.key && s.ks.indexOf(S.key) < 0) return false;
-        return true;
-      });
-    }
-    return out.sort(function(x,y){
-      if(S.sort === 'g') return x.n.localeCompare(y.n, 'ko');
-      var hx = x.c==='h' && /^\d+$/.test(x.h) ? +x.h : 9999;
-      var hy = y.c==='h' && /^\d+$/.test(y.h) ? +y.h : 9999;
-      return (hx-hy) || x.n.localeCompare(y.n, 'ko');
-    });
-  }
-  function songInitial(s){
-    var ch = (s.n || '').charAt(0);
-    var o = ch.charCodeAt(0);
-    if(o >= 0xAC00 && o <= 0xD7A3) return SONG_INIT[Math.floor((o - 0xAC00) / 588)];
-    if(/[A-Za-z]/.test(ch)) return 'A–Z';
-    if(/[0-9]/.test(ch)) return '0–9';
-    return '기타';
-  }
-  function songGroups(list){
-    var map = {}, order = [];
-    function add(key, label, s){
-      if(!map[key]){ map[key] = { key:key, label:label, items:[] }; order.push(key); }
-      map[key].items.push(s);
-    }
-    if(S.cat === ''){
-      list.forEach(function(s){ if(s.c === 'h') add('h', '찬송가', s); else add('c', 'CCM', s); });
-    } else if(S.cat === 'h'){
-      list.forEach(function(s){
-        var h = /^\d+$/.test(s.h) ? +s.h : 0;
-        if(!h){ add('h0', '번호 없음', s); return; }
-        var b = Math.floor((h - 1) / 100) * 100 + 1;
-        add('h' + b, '찬송가 ' + b + '–' + (b + 99), s);
-      });
-    } else {
-      var rank = {};
-      SONG_INIT.split('').forEach(function(ch, i){ rank[ch] = i; });
-      list.forEach(function(s){ var ini = songInitial(s); add('i' + ini, ini, s); });
-      var srank = function(x){ if(x === 'A–Z') return 100; if(x === '0–9') return 101; if(x === '기타') return 102; return rank[x] == null ? 99 : rank[x]; };
-      order.sort(function(a, b){ return srank(map[a].label) - srank(map[b].label); });
-    }
-    return order.map(function(k){ return map[k]; });
-  }
-  function songItemHtml(s){
-    var idx = S.all.indexOf(s);
-    var keys = s.ks.slice(0, 4).map(function(k){ return '<i class="tag">'+esc(k)+'</i>'; }).join('');
-    var meta = [];
-    if(s.h) meta.push('찬송가 '+s.h);
-    if(s.p) meta.push(s.p);
-    if(s.t && s.t.length) meta.push(s.t.join('·'));
-    return '<button class="song" data-i="'+idx+'">'+
-      '<span class="no">'+(s.h?('찬'+s.h):'')+'</span>'+
-      '<span class="nm"><b>'+esc(s.n)+'</b><i>'+esc(meta.join(' · ') || (s.c==='h'?'찬송가':'CCM'))+'</i></span>'+
-      '<span class="ks">'+keys+'</span></button>';
-  }
-  function songBind(root){
-    $$(root + ' .song').forEach(function(b){ b.onclick = function(){ openSong(+b.dataset.i); }; });
-  }
-  function renderSongs(){
-    if(!S.loaded) return;
-    var q = S.q.trim();
-    var grpBox = $('#sgGroups'), listBox = $('#sgList'), more = $('#sgMoreWrap');
-    var countEl = $('#sgCount'), where = $('#sgWhere');
-    var list = songFiltered();
-    countEl.textContent = list.length.toLocaleString('ko-KR');
-
-    // ── 검색: 분류·키와 무관하게 전체 1,753곡에서 ──
-    if(q){
-      grpBox.hidden = true; grpBox.innerHTML = '';
-      listBox.hidden = false;
-      var slice = list.slice(0, S.shown);
-      listBox.innerHTML = slice.map(songItemHtml).join('') || '<div class="empty">찾는 곡이 없습니다.</div>';
-      more.hidden = list.length <= S.shown;
-      songBind('#sgList');
-      where.textContent = '· 전체 '+S.all.length.toLocaleString('ko-KR')+'곡에서 ‘'+q+'’ 검색';
-      return;
-    }
-
-    var groups = songGroups(list);
-    if(S.autoOpen){ S.autoOpen = false; if(groups.length === 1) S.open = groups[0].key; }
-    more.hidden = true;
-    listBox.hidden = true; listBox.innerHTML = '';
-    grpBox.hidden = false;
-    var html = '';
-    groups.forEach(function(g){
-      var open = (S.open === g.key);
-      var sample = g.items.slice(0, 3).map(function(s){ return s.n; }).join(' · ');
-      html += '<div class="sacc'+(open?' open':'')+'" data-g="'+esc(g.key)+'">'+
-        '<button class="sacc-h" type="button"><span class="car">▸</span><span class="snm">'+esc(g.label)+'</span><span class="scnt">'+g.items.length.toLocaleString('ko-KR')+'곡</span></button>'+
-        '<div class="sacc-sub">'+esc(sample)+'</div>'+
-      (open ? ('<div class="sacc-body"><div class="list">'+g.items.slice(0, S.shown).map(songItemHtml).join('')+'</div>'+
-        (g.items.length > S.shown ? '<button class="sacc-more" id="sgMore2" type="button">더 보기 ('+(g.items.length - S.shown).toLocaleString('ko-KR')+'곡 남음)</button>' : '')+
-        '</div>') : '')+
-      '</div>';
-    });
-    grpBox.innerHTML = html;
-    $$('#sgGroups .sacc').forEach(function(el){
-      var head = el.querySelector('.sacc-h');
-      head.onclick = function(){
-        var k = el.dataset.g;
-        if(S.open === k){ S.open = ''; } else { S.open = k; S.shown = 30; }
-        renderSongs();
-      };
-    });
-    songBind('#sgGroups');
-    var m2 = $('#sgMore2');
-    if(m2) m2.onclick = function(){ S.shown += 30; renderSongs(); };
-    if(S.cat === ''){
-      var hN = 0, cN = 0;
-      groups.forEach(function(g){ if(g.key === 'h') hN = g.items.length; else if(g.key === 'c') cN = g.items.length; });
-      where.textContent = '· 찬송가 '+hN.toLocaleString('ko-KR')+'곡 · CCM '+cN.toLocaleString('ko-KR')+'곡';
-    } else if(S.cat === 'h'){
-      where.textContent = '· '+groups.length+'개 번호대';
-    } else {
-      where.textContent = '· '+groups.length+'개 초성';
-    }
-  }
-  var sqT;
-  $('#sgQ').oninput = function(){ S.q = this.value; $('#sgQX').hidden = !this.value; clearTimeout(sqT); sqT = setTimeout(function(){ S.shown=30; renderSongs(); }, 120); };
-  $('#sgQX').onclick = function(){ $('#sgQ').value=''; S.q=''; this.hidden=true; S.shown=30; renderSongs(); };
-  $('#sgKey').onchange = function(){ songClearSearch(); S.key = this.value; S.open=''; S.shown=30; S.autoOpen = true; renderSongs(); };
-  $('#sgSort').onchange = function(){ S.sort = this.value; S.shown=30; renderSongs(); };
-  $('#sgMore').onclick = function(){ S.shown += 30; renderSongs(); };
-
-  // ── 악보 뷰어 ──
-  var V = { idx:-1, detail:null, key:'', cache:{} };
-  function openSong(idx){
-    V.idx = idx; V.detail = null; V.key = '';
-    $('#viewer').hidden = false;
-    navPush('viewer');
-    $('#vwTitle').textContent = S.all[idx].n;
-    $('#vwSub').textContent = '불러오는 중…';
-    $('#vwKeys').innerHTML = '';
-    $('#vwBody').innerHTML = '<div class="ld">악보를 불러오는 중…</div>';
-    call('songDetail', [idx]).then(function(d){
-      V.detail = d;
-      var keys = d.sc.map(function(x){ return x[0]; });
-      V.key = keys[0] || '';
-      var meta = [];
-      if(d.h) meta.push('찬송가 '+d.h);
-      if(d.p) meta.push(d.p);
-      if(d.t && d.t.length) meta.push(d.t.join('·'));
-      if(d.hc) meta.push(d.hc + (d.hs? ' · '+d.hs : ''));
-      $('#vwSub').textContent = meta.join(' · ') || '찬양';
-      renderKeys(); renderScore();
-    }).catch(function(e){
-      if(isAuthErr(e)){ showAuthExpired($('#vwBody'), function(){ openSong(idx); }, e.code === 'ACCOUNT' ? e.message : ''); return; }
-      $('#vwBody').innerHTML = '<div class="ld">'+esc(e.message)+'</div>';
-    });
-  }
-  function renderKeys(){
-    if(!V.detail) return;
-    $('#vwKeys').innerHTML = V.detail.sc.map(function(x){
-      return '<button class="'+(x[0]===V.key?'on':'')+'" data-k="'+esc(x[0])+'">'+esc(x[0]||'원본')+'</button>';
-    }).join('') || '<span style="font-size:12px;color:var(--ink3)">키 정보 없음</span>';
-    $$('#vwKeys button').forEach(function(b){
-      b.onclick = function(){ V.key = b.dataset.k; renderKeys(); renderScore(); };
-    });
-  }
-  function renderScore(){
-    var row = (V.detail.sc || []).filter(function(x){ return x[0]===V.key; })[0];
-    if(!row){ $('#vwBody').innerHTML = '<div class="ld">악보가 없습니다.</div>'; return; }
-    var ids = row[1];
-    $('#vwBody').innerHTML = ids.map(function(id,i){
-      var c = V.cache[id];
-      if(c) return '<img src="'+c+'" alt="악보">';
-      return '<img data-id="'+esc(id)+'" data-i="'+i+'" alt="악보" style="min-height:220px;background:var(--card2)">';
-    }).join('');
-    $$('#vwBody img[data-id]').forEach(function(img){
-      var id = img.dataset.id;
-      if(V.cache[id]){ img.src = V.cache[id]; return; }
-      call('score', [id]).then(function(r){
-        V.cache[id] = r.url; img.src = r.url;
-      }).catch(function(e){
-        if(isAuthErr(e)){ showAuthExpired($('#vwBody'), renderScore, e.code === 'ACCOUNT' ? e.message : ''); return; }
-        img.alt = '악보를 불러오지 못했습니다';
-        img.style.minHeight = '0'; img.style.padding = '30px'; img.style.fontSize='13px';
-      });
-    });
-  }
-  $('#vwClose').onclick = function(){ navClose('viewer'); };
-  $('#vwPrev').onclick = function(){ if(V.idx>0) openSong(V.idx-1); };
-  $('#vwNext').onclick = function(){ if(V.idx < S.all.length-1) openSong(V.idx+1); };
-
   // ══════════ 설정 ══════════
   function openSettings(){
     $('#setBack').hidden = false;
@@ -1479,7 +1225,7 @@
   };
 
   // ══════════ 시작 ══════════
-  window.__seojae = { open: openBook, songs: loadSongs, song: openSong, tab: showTab,
+  window.__seojae = { open: openBook, tab: showTab,
                       toc: openToc, tocClose: closeToc, tocJump: tocJump, goto: gotoIdx,
                       navPush: navPush, navClose: navClose, navHas: function(l){ return NAV.stack.indexOf(l) >= 0; },
                       find: function(){ $('#rdFindBtn').onclick(); },
@@ -1488,11 +1234,11 @@
                         zoom: SRC.zoom, hasDoc: !!SRC.doc, pdfId: SRC.pdfId, size: SRC.size,
                         msg: $('#srcMsg') ? ($('#srcMsg').hidden ? '' : $('#srcMsg').textContent.slice(0,120)) : '' }; },
                       nav: function(){ return { mode: NAV.mode, stack: NAV.stack.slice() }; },
-                      state: function(){ return { books: B.all.length, songs: S.all.length, ready: B.ready }; },
+                      state: function(){ return { books: B.all.length, ready: B.ready }; },
                       libState: function(){ return { cat: B.cat, series: B.series, open: B.open, q: B.q, shown: B.shown, sort: B.sort,
                         cats: LIBCATS.map(function(c){ var C = B.cats[c.k] || {}; return { key: c.k, name: c.n, count: C.count || 0,
                           series: (C.series || []).map(function(s){ return { name: s.name, count: s.books.length, first: s.books.slice(0,3).map(function(b){ return cleanTitle(b.t); }) }; }) }; }) }; },
-                      songState: function(){ return { cat: S.cat, key: S.key, open: S.open, q: S.q, shown: S.shown, sort: S.sort, loaded: S.loaded }; } };
+                      };
   $('#libSort').value = B.sort;
 
   // 폰·브라우저 뒤로가기 연결
@@ -1509,7 +1255,7 @@
       return b;
     });
     libInitCat(); buildLibIndex(); B.ready = true;
-    $('#hdSub').textContent = r.count.toLocaleString()+'권 · '+r.pages.toLocaleString()+'쪽 · 찬양 1,753곡';
+    $('#hdSub').textContent = r.count.toLocaleString()+'권 · '+r.pages.toLocaleString()+'쪽';
     $('#libSort').value = B.sort;
     renderLibChips(); renderLibSelect(); renderLib();
   }).catch(function(e){
@@ -1534,7 +1280,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-19.27';
+  window.__APP_BUILD = '2026-12-20.30';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){

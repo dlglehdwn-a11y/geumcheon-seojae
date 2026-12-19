@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#f4eddf">
 <meta name="color-scheme" content="light dark">
 <title>교회 사역 서재</title>
-<meta name="description" content="디지털 서재 986권 · 찬양 서재 1,753곡">
+<meta name="description" content="디지털 서재 986권 · 성경·원어 6종 역본 · 원어사전">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -90,7 +90,7 @@
     border:1px solid var(--line);font-size:15px}
 
   /* ── 탭 ── */
-  .tabs{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;
+  .tabs{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:repeat(2,1fr);gap:5px;
     margin:10px 0 0;padding:6px 12px;background:linear-gradient(180deg,var(--paper) 78%,transparent)}
   .tab{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 4px;border-radius:11px;
     background:var(--card2);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink2);
@@ -161,16 +161,6 @@
     .sacc-list{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:10px}
     .sacc.open{grid-column:1/-1}
   }
-
-  /* ── 찬양 목록 ── */
-  .list{display:flex;flex-direction:column;gap:7px}
-  .song{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:12px;background:var(--card);
-    border:1px solid var(--line);text-align:left}
-  .song .no{flex:none;min-width:30px;font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
-  .song .nm{flex:1;min-width:0}
-  .song .nm b{display:block;font-size:13.5px;font-weight:650;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .song .nm i{font-style:normal;font-size:10.5px;color:var(--ink3)}
-  .song .ks{display:flex;gap:3px;flex-wrap:wrap;max-width:96px;justify-content:flex-end}
 
   /* ── 오버레이 ── */
   .overlay{position:fixed;inset:0;z-index:100;background:var(--paper);display:flex;flex-direction:column;
@@ -247,15 +237,6 @@
   .toc-item span:first-child{min-width:0;overflow-wrap:anywhere}
   .toc-item .pg{flex:none;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
   .toc-empty{padding:24px 16px;font-size:13px;color:var(--ink3);line-height:1.6}
-
-  /* ── 악보 뷰어 ── */
-  .vw-keys{flex:none;display:flex;gap:5px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid var(--line2);scrollbar-width:none}
-  .vw-keys::-webkit-scrollbar{display:none}
-  .vw-keys button{padding:6px 12px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-size:12.5px;font-weight:600}
-  .vw-keys button.on{background:var(--seal);color:#fff6ea;border-color:transparent}
-  .vw-body{flex:1;overflow:auto;background:var(--sheet);text-align:center;padding:10px 0 60px;-webkit-overflow-scrolling:touch}
-  .vw-body img{display:block;width:100%;max-width:820px;margin:0 auto 10px;background:#fff}
-  .vw-body .ld{color:var(--ink3);font-size:13px;padding:60px 0}
 
   /* ── 원본 PDF 뷰어 ── */
   .ov-head a.ic{text-decoration:none;display:grid;place-items:center}
@@ -660,7 +641,6 @@
 
   <nav class="tabs" role="tablist">
     <button class="tab is-on" data-tab="lib" role="tab"><span>📚</span>디지털 서재</button>
-    <button class="tab" data-tab="song" role="tab"><span>🎵</span>찬양 서재</button>
     <button class="tab" data-tab="bible" role="tab"><span>📖</span>성경·원어</button>
   </nav>
 
@@ -689,29 +669,7 @@
     <div class="more" id="libMoreWrap" hidden><button id="libMore">더 보기</button></div>
   </section>
 
-  <!-- ══ 탭 2 · 찬양 서재 (v22 — 대분류 탭 + 키 콤보박스 + 묶음 접기) ══ -->
-  <section class="pane" id="pane-song" hidden>
-    <div class="search">
-      <input id="sgQ" placeholder="곡명으로 찾기 — 가나의 혼인 잔치, 136">
-      <button class="x" id="sgQX" hidden>×</button>
-    </div>
-    <div class="chips" id="sgChips" role="tablist" aria-label="찬양 구분"></div>
-    <div class="barrow">
-      <select class="sel ser" id="sgKey" aria-label="키 선택"></select>
-      <select class="sel" id="sgSort" aria-label="정렬">
-        <option value="h">찬송가 번호순</option>
-        <option value="g">가나다순</option>
-      </select>
-    </div>
-    <div class="row libinfo">
-      <div class="left"><b id="sgCount">—</b>곡 <span id="sgWhere"></span></div>
-    </div>
-    <div class="sacc-list" id="sgGroups" hidden></div>
-    <div class="list" id="sgList"><div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div></div>
-    <div class="more" id="sgMoreWrap" hidden><button id="sgMore">더 보기</button></div>
-  </section>
-
-  <!-- ══ 탭 4 · 성경·원어 ══ -->
+  <!-- ══ 탭 2 · 성경·원어 ══ -->
   <section class="pane" id="pane-bible" hidden>
     <div class="bib-bar">
       <button class="bib-pick" id="bibPick" title="성경 목차 검색">
@@ -935,24 +893,12 @@
   </aside>
 </div>
 
-<!-- ══ 악보 뷰어 ══ -->
-<div class="overlay" id="viewer" hidden>
-  <header class="ov-head">
-    <button class="ic" id="vwClose">‹</button>
-    <div class="tt"><b id="vwTitle">—</b><span id="vwSub"></span></div>
-    <button class="ic" id="vwPrev">◀</button>
-    <button class="ic" id="vwNext">▶</button>
-  </header>
-  <div class="vw-keys" id="vwKeys"></div>
-  <div class="vw-body" id="vwBody"></div>
-</div>
-
 <!-- ══ 로그인 문 ══ -->
 <div class="gate" id="gate" hidden>
   <div class="gate-box">
     <div class="seal" style="margin:0 auto 14px;width:56px;height:56px;padding:0;overflow:hidden"><img src="./icons/icon-192.png?v=24" alt="교회 사역 서재" style="width:100%;height:100%;object-fit:cover;display:block"></div>
     <h2>교회 사역 서재</h2>
-    <p id="gateMsg">동주 님 구글 계정으로 열면 서재가 열립니다.<br>서재 목록·책·악보는 드라이브에서 바로 받아옵니다.</p>
+    <p id="gateMsg">동주 님 구글 계정으로 열면 서재가 열립니다.<br>서재 목록·책·성경 본문은 드라이브에서 바로 받아옵니다.</p>
     <button id="gateBtn" class="gate-btn">구글 계정으로 열기</button>
     <p class="gate-fine">이 기기에서만 쓰는 로그인입니다. 서재 자료는 앱에 저장되지 않습니다.<br>
     처음 한 번만 구글의 '확인되지 않은 앱' 경고가 뜹니다 — <b>고급 → 계속</b>을 누르면 다시 묻지 않습니다.</p>
@@ -981,11 +927,11 @@
 <div class="toast" id="toast"></div>
 
 
-<script src="./config.js?v=29"></script>
-<script src="./js/auth.js?v=29"></script>
-<script src="./js/data.js?v=29"></script>
-<script src="./js/bible.js?v=29"></script>
-<script src="./js/app.js?v=29"></script>
+<script src="./config.js?v=30"></script>
+<script src="./js/auth.js?v=30"></script>
+<script src="./js/data.js?v=30"></script>
+<script src="./js/bible.js?v=30"></script>
+<script src="./js/app.js?v=30"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

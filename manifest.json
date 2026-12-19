@@ -1,7 +1,7 @@
 {
   "name": "교회 사역 서재",
   "short_name": "사역서재",
-  "description": "디지털 서재 986권 · 찬양 서재 1,753곡",
+  "description": "디지털 서재 986권 · 성경·원어 6종 역본 · 원어사전",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./?src=pwa",

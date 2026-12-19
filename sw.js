@@ -1,6 +1,6 @@
 /* 교회 사역 서재 — 서비스 워커
  * 앱 껍데기(HTML·CSS·JS·아이콘·PDF 뷰어 엔진)만 캐시한다.
- * 서재 목록·책 본문·악보·원본 PDF 바이트은 구글 드라이브에서 매번 새로 받으므로
+ * 서재 목록·책 본문·성경 본문·원본 PDF 바이트는 구글 드라이브에서 매번 새로 받으므로
  * 여기 저장하지 않는다(로그인한 계정의 자료는 기기에 남기지 않는 것이 원칙).
  *
  * 판을 올릴 때는 반드시 VERSION과 index.html의 ?v= 번호를 함께 올린다.
@@ -9,16 +9,17 @@
  * - activate: 옛 판 캐시를 지우고 clients.claim()으로 열린 화면을 즉시 넘겨받는다.
  * - index.html: controllerchange가 오면 한 번 새로고침해 새 판을 바로 보여 준다.
  */
-const VERSION = 'seojae-v29';
-// v28 (2026-12-20): .empty CSS 닫는 중괄호 복원 — 성경·원어 탭 왼쪽 정렬·절 번호 간격 복구
+const VERSION = 'seojae-v30';
+// v30 (2026-12-20): 🎵 찬양 서재 탭 제거 — 📚 디지털 서재 · 📖 성경·원어 2개 탭
+// v29: 현대인의성경·우리말성경 역본 추가
 const SHELL = [
   './',
   './index.html',
-  './config.js?v=29',
-  './js/auth.js?v=29',
-  './js/data.js?v=29',
-  './js/bible.js?v=29',
-  './js/app.js?v=29',
+  './config.js?v=30',
+  './js/auth.js?v=30',
+  './js/data.js?v=30',
+  './js/bible.js?v=30',
+  './js/app.js?v=30',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -83,7 +84,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys
-        .filter((k) => k !== VERSION && k !== 'seojae-scores' && k.indexOf('seojae-v') === 0)
+        .filter((k) => k !== VERSION && k.indexOf('seojae-') === 0)
         .map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );

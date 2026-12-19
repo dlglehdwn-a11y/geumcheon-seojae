@@ -1,5 +1,5 @@
 /* 금천 사역서재 — 드라이브 자료층
- * 서재 목록·책 본문·악보는 오직 로그인한 구글 계정의 드라이브 REST API로만 받는다.
+ * 서재 목록·책 본문·성경 본문은 오직 로그인한 구글 계정의 드라이브 REST API로만 받는다.
  * 저장소(공개 코드)에는 목록도, 파일 ID도, 키도 두지 않는다 — 이름으로 찾아 쓴다.
  */
 (function () {
@@ -8,13 +8,11 @@
   var CONF = window.SEOJAE_CONF;
   var API_ROOT = 'https://www.googleapis.com/drive/v3';
   var ID_KEY = 'seojae.ids';
-  var SCORE_CACHE = 'seojae-scores';
 
   var ids = LSget(ID_KEY) || {};
-  var bookCat = null, songCat = null, checklist = null;
+  var bookCat = null, checklist = null;
   var TXT = {};                       // id -> { pages:[{n,t}], at }
   var TXT_ORDER = [];                 // 최근 사용 순 (최대 3권 유지)
-  var SCOREMAP = {};                  // id -> objectURL
   var inflight = {};                  // 같은 파일 동시 요청 합치기
 
   function LSget(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
@@ -120,14 +118,6 @@
       var j = JSON.parse(t);
       bookCat = { count: j.count, pages: j.pages, notebooks: j.notebooks, v: j.v, list: j.books };
       return bookCat;
-    });
-  }
-  function songs() {
-    if (songCat) return Promise.resolve(songCat);
-    return getText(CONF.FILES.songs).then(function (t) {
-      var j = JSON.parse(t);
-      songCat = { count: j.count, scores: j.scores, paces: j.paces, tags: j.tags, list: j.songs };
-      return songCat;
     });
   }
   function checklistText() {
@@ -251,31 +241,6 @@
     });
   }
 
-  // ── 악보 그림 ──────────────────────────────────────────────
-  function score(id) {
-    if (SCOREMAP[id]) return Promise.resolve({ url: SCOREMAP[id] });
-    var key = 'https://seojae.local/score/' + id;
-    return caches.open(SCORE_CACHE).then(function (c) {
-      return c.match(key).then(function (hit) { return hit; }).catch(function () { return null; });
-    }).then(function (hit) {
-      if (hit) return hit;
-      return drive('/files/' + encodeURIComponent(id), { alt: 'media', supportsAllDrives: true }).then(function (r) {
-        return r.blob().then(function (b) {
-          var res = new Response(b, { headers: { 'Content-Type': r.headers.get('content-type') || 'image/png', 'Content-Length': b.size } });
-          return caches.open(SCORE_CACHE).then(function (c) {
-            return c.put(key, res.clone()).catch(function () {}).then(function () { return res; });
-          });
-        });
-      });
-    }).then(function (res) {
-      return res.blob().then(function (b) {
-        var url = URL.createObjectURL(b);
-        SCOREMAP[id] = url;
-        return { url: url };
-      });
-    });
-  }
-
   // ── UI가 부르는 함수들 (예전 서버 api와 같은 이름) ────────────
   var API = {
     boot: function () {
@@ -350,26 +315,6 @@
       });
     },
 
-    songs: function () {
-      return songs().then(function (c) {
-        return {
-          count: c.count, scores: c.scores, paces: c.paces, tags: c.tags,
-          songs: c.list.map(function (x) {
-            return [x.n, x.c, x.h, x.a, (x.k || []).join(','), x.p, (x.t || []).join(','), x.hc, x.hs, (x.sc || []).length];
-          })
-        };
-      });
-    },
-
-    songDetail: function (idx) {
-      return songs().then(function (c) {
-        var s = c.list[idx];
-        if (!s) throw new Error('곡을 찾지 못했습니다');
-        return { n: s.n, c: s.c, h: s.h, a: s.a, p: s.p, t: s.t, hc: s.hc, hs: s.hs, sc: s.sc, i: idx };
-      });
-    },
-
-    score: score,
     pdfInfo: pdfInfo,
     pdfRange: pdfRange,
 
@@ -382,7 +327,7 @@
 
   S.API = API;
   S.Data = {
-    books: books, songs: songs, bookPages: bookPages, bookMeta: bookMeta,
+    books: books, bookPages: bookPages, bookMeta: bookMeta,
     checklist: checklistText, appSettings: appSettings, findId: findId, getText: getText,
     pdfInfo: pdfInfo, pdfRange: pdfRange, bibleKrv: bibleKrv,
     bibleModern: bibleModern, bibleRnksv: bibleRnksv, bibleKlb: bibleKlb, bibleKb: bibleKb

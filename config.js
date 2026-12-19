@@ -15,7 +15,6 @@ window.SEOJAE_CONF = {
   // 드라이브에서 이름으로 찾을 파일 (ID를 코드에 적지 않는다)
   FILES: {
     books: '사역서재_목록.json',
-    songs: '찬양서재_목록.json',
     checklist: '설교_세부_체크리스트.md',
     settings: '사역서재_설정.json',   // 동주 님 드라이브 비공개 파일
     bibleKrv: '개역개정.json',      // 개역개정 성경(비공개 드라이브 파일, 이름 또는 설정 파일의 bibleKrvId로 찾는다)
