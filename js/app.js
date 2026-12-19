@@ -1656,7 +1656,7 @@
     $('#keyInput').value = '';
     $('#keyState').textContent = SEOJAE.AI.hasLocalKey() ? '이 기기에 키가 저장돼 있습니다.' : '';
     $('#speedSel').value = LS.get('speed', 'std');
-    $('#appVer').textContent = '금천 사역서재 · GitHub Pages 판 · ' + (window.__APP_BUILD || '');
+    $('#appVer').textContent = '교회 사역 서재 · GitHub Pages 판 · ' + (window.__APP_BUILD || '');
   }
   function closeSettings(){ $('#setBack').hidden = true; }
   $('#setBtn').onclick = function(){ if($('#setBack').hidden) openSettings(); else closeSettings(); };
@@ -1741,7 +1741,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-19.5';
+  window.__APP_BUILD = '2026-12-19.6';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){
