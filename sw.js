@@ -1,4 +1,4 @@
-/* 금천 사역서재 — 서비스 워커
+/* 교회 사역 서재 — 서비스 워커
  * 앱 껍데기(HTML·CSS·JS·아이콘·PDF 뷰어 엔진)만 캐시한다.
  * 서재 목록·책 본문·악보·원본 PDF 바이트은 구글 드라이브에서 매번 새로 받으므로
  * 여기 저장하지 않는다(로그인한 계정의 자료는 기기에 남기지 않는 것이 원칙).
@@ -9,14 +9,16 @@
  * - activate: 옛 판 캐시를 지우고 clients.claim()으로 열린 화면을 즉시 넘겨받는다.
  * - index.html: controllerchange가 오면 한 번 새로고침해 새 판을 바로 보여 준다.
  */
-const VERSION = 'seojae-v19';
+const VERSION = 'seojae-v26';
+// v26 (2026-12-19): 성경 연구(AI) 탭 제거
 const SHELL = [
   './',
   './index.html',
-  './config.js?v=19',
-  './js/auth.js?v=19',
-  './js/data.js?v=19',
-  './js/app.js?v=19',
+  './config.js?v=26',
+  './js/auth.js?v=26',
+  './js/data.js?v=26',
+  './js/bible.js?v=26',
+  './js/app.js?v=26',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
