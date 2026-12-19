@@ -119,7 +119,7 @@
   /* ── 서재 그리드 ── */
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
   @media(min-width:620px){.grid{grid-template-columns:repeat(3,1fr);gap:11px}}
-  @media(min-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
+  @media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr)}}
   .book{display:flex;flex-direction:column;gap:6px;text-align:left;padding:11px 12px 10px;border-radius:13px;
     background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);min-height:86px}
   .book:active{transform:scale(.985)}
@@ -298,6 +298,7 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
   .lbl{font-size:11.5px;font-weight:700;color:var(--ink2);letter-spacing:.2px;margin:0 0 6px}
   .pinput{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--card2);
+    outline:none;font-size:15px;font-weight:600;letter-spacing:-.2px}
   .pinput:focus{border-color:var(--seal)}
   .empty{margin-top:14px;padding:22px 16px;text-align:center;color:var(--ink3);font-size:12.5px;
   .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);z-index:200;background:var(--ink);color:var(--paper);
@@ -976,11 +977,11 @@
 <div class="toast" id="toast"></div>
 
 
-<script src="./config.js?v=26"></script>
-<script src="./js/auth.js?v=26"></script>
-<script src="./js/data.js?v=26"></script>
-<script src="./js/bible.js?v=26"></script>
-<script src="./js/app.js?v=26"></script>
+<script src="./config.js?v=27"></script>
+<script src="./js/auth.js?v=27"></script>
+<script src="./js/data.js?v=27"></script>
+<script src="./js/bible.js?v=27"></script>
+<script src="./js/app.js?v=27"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
