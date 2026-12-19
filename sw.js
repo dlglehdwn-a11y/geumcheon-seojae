@@ -10,6 +10,8 @@
  * - index.html: controllerchange가 오면 한 번 새로고침해 새 판을 바로 보여 준다.
  */
 const VERSION = 'seojae-v22';
+// v22 보정(2026-12-19): 서재 분류에서 만화·찬양 폴더 책이 다른 분류로 새지 않게 고침 — 이 워커가 다시 설치되며
+// 캐시된 js/app.js 도 cache:'reload' 로 새로 받는다.
 const SHELL = [
   './',
   './index.html',
