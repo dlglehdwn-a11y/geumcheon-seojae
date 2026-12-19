@@ -369,9 +369,22 @@
     });
     LIBCATS.forEach(function(c){
       var C = B.cats[c.k];
+      function seriesWeight(name, len){
+        if(name === '옥스퍼드 구약 주석' || name === '옥스퍼드 신약 주석'){
+          var m1 = Math.max((C.smap['옥스퍼드 구약 주석']||[]).length, (C.smap['옥스퍼드 신약 주석']||[]).length);
+          return [m1, name === '옥스퍼드 구약 주석' ? 0 : 1];
+        }
+        if(name === '단행본 주석 (구약)' || name === '단행본 주석 (신약)'){
+          var m2 = Math.max((C.smap['단행본 주석 (구약)']||[]).length, (C.smap['단행본 주석 (신약)']||[]).length);
+          return [m2, name === '단행본 주석 (구약)' ? 0 : 1];
+        }
+        return [len, 0];
+      }
       C.series = Object.keys(C.smap).map(function(name){
-        return { name:name, cat:c.k, books: C.smap[name].slice().sort(libCmp) };
-      }).sort(function(a,b){ return (b.books.length - a.books.length) || a.name.localeCompare(b.name, 'ko'); });
+        return { name:name, cat:c.k, books: C.smap[name].slice().sort(libCmp), _w: seriesWeight(name, C.smap[name].length) };
+      }).sort(function(a,b){
+        return (b._w[0] - a._w[0]) || (a._w[1] - b._w[1]) || a.name.localeCompare(b.name, 'ko');
+      });
       C.count = C.books.length;
     });
   }
@@ -1728,7 +1741,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-19.4';
+  window.__APP_BUILD = '2026-12-19.5';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){

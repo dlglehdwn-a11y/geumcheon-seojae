@@ -9,19 +9,17 @@
  * - activate: 옛 판 캐시를 지우고 clients.claim()으로 열린 화면을 즉시 넘겨받는다.
  * - index.html: controllerchange가 오면 한 번 새로고침해 새 판을 바로 보여 준다.
  */
-const VERSION = 'seojae-v22';
-// v22 보정(2026-12-19): 서재 분류에서 만화·찬양 폴더 책이 다른 분류로 새지 않게 고침,
-// 시리즈를 펼치거나 콤보로 고를 때 그 자리로 화면을 맞춥니다 — 이 워커가 다시 설치되며
-// 캐시된 js/app.js 도 cache:'reload' 로 새로 받는다.
+const VERSION = 'seojae-v23';
+// v23 (2026-12-19): 옥스퍼드 구약 주석 바로 아래 옥스퍼드 신약 주석이 나란히 오도록(단행본 구약·신약 포함) 시리즈 정렬 순서 보정
 const SHELL = [
   './',
   './index.html',
-  './config.js?v=22',
-  './js/auth.js?v=22',
-  './js/data.js?v=22',
-  './js/ai.js?v=22',
-  './js/bible.js?v=22',
-  './js/app.js?v=22',
+  './config.js?v=23',
+  './js/auth.js?v=23',
+  './js/data.js?v=23',
+  './js/ai.js?v=23',
+  './js/bible.js?v=23',
+  './js/app.js?v=23',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
