@@ -20,6 +20,8 @@ window.SEOJAE_CONF = {
     settings: '사역서재_설정.json',   // 동주 님 드라이브 비공개 파일
     bibleKrv: '개역개정.json',      // 개역개정 성경(비공개 드라이브 파일, 이름 또는 설정 파일의 bibleKrvId로 찾는다)
     bibleModern: '현대어성경.json',   // 현대어성경(비공개 — 설정의 bibleModernId 또는 이름으로 찾는다)
-    bibleRnksv: '표준새번역.json'     // 표준새번역(비공개 — 설정의 bibleRnksvId 또는 이름으로 찾는다)
+    bibleRnksv: '표준새번역.json',    // 표준새번역(비공개 — 설정의 bibleRnksvId 또는 이름으로 찾는다)
+    bibleKlb: '현대인의성경.json',   // 현대인의성경 KLB(비공개 — 설정의 bibleKlbId 또는 이름으로 찾는다)
+    bibleKb: '우리말성경.json'       // 우리말성경 KB(비공개 — 설정의 bibleKbId 또는 이름으로 찾는다)
   }
 };

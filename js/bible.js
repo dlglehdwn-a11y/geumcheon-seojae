@@ -1,8 +1,8 @@
 /* 금천 사역서재 — 📖 성경·원어 탭 (v21)
- *  - 성경 본문 역본 4종: 개역개정(기본 최우선) · 표준새번역 · 현대어성경 — 드라이브 비공개 / 개역한글 — 내장(공개 도메인)
- *  - 상단 역본 배지 → 역본 선택(4종 자유 전환). 기본 최우선은 개역개정.
+ *  - 성경 본문 역본 6종: 개역개정(기본 최우선) · 표준새번역 · 현대어성경 · 현대인의성경 · 우리말성경 — 드라이브 비공개 / 개역한글 — 내장(공개 도메인)
+ *  - 상단 역본 배지 → 역본 선택(6종 자유 전환). 기본 최우선은 개역개정.
  *  - 절 클릭: 선택 하이라이트 + 컴팩트 하단 액션 시트(형광펜 6색·지우개 / 북마크·복사·노트 / 역본비교·원어사전·취소)
- *  - 역본비교: 개역개정 · 표준새번역 · 현대어성경 · 개역한글을 한 화면에 비교·복사(불러온 역본만 본문, 나머지는 상태 안내)
+ *  - 역본비교: 개역개정 · 표준새번역 · 현대어성경 · 현대인의성경 · 우리말성경 · 개역한글을 한 화면에 비교·복사(불러온 역본만 본문, 나머지는 상태 안내)
  *  - 절 원어 분해: STEPBible TAHOT(히브리어 구약)·TAGNT(헬라어 신약) — CC BY 4.0
  *  - 스트롱 원어사전: OpenScriptures Strong's(CC BY-SA) + STEPBible(CC BY 4.0) + 한국어 뜻·한글 음역
  *  - 목차 검색: 책(3열) · 장 · 절 + 초성 키패드
@@ -35,14 +35,16 @@
   }
   function isHat(s) { return /^[ㄱ-ㅎ]+$/.test(s); }
 
-  // ── 역본 4종 ──────────────────────────────────────────────
-  //  gkj(개역개정·기본 최우선) · rnksv(표준새번역) · modern(현대어성경) — 드라이브 비공개(로그인 후)
+  // ── 역본 6종 ──────────────────────────────────────────────
+  //  gkj(개역개정·기본 최우선) · rnksv(표준새번역) · modern(현대어성경) · klb(현대인의성경) · kb(우리말성경) — 드라이브 비공개(로그인 후)
   //  krv(개역한글) — 앱에 내장(공개 도메인)
-  var VER_ORDER = ['gkj', 'rnksv', 'modern', 'krv'];
+  var VER_ORDER = ['gkj', 'rnksv', 'modern', 'klb', 'kb', 'krv'];
   var VERS = {
     gkj:    { label: '개역개정',   note: '드라이브 · 최우선', api: 'bibleKrv',    short: '개역개정' },
     rnksv:  { label: '표준새번역', note: '드라이브 · 비공개', api: 'bibleRnksv',  short: '표준새번역' },
     modern: { label: '현대어성경', note: '드라이브 · 비공개', api: 'bibleModern', short: '현대어성경' },
+    klb:    { label: '현대인의성경', note: '드라이브 · 비공개', api: 'bibleKlb',    short: '현대인의성경' },
+    kb:     { label: '우리말성경', note: '드라이브 · 비공개', api: 'bibleKb',     short: '우리말성경' },
     krv:    { label: '개역한글',   note: '내장 · 공개 도메인', api: null,          short: '개역한글' }
   };
   function newVerState() { return { state: 'idle', data: null, p: null }; }
@@ -51,7 +53,7 @@
     meta: null, metaP: null,
     strong: null, smap: null, strongP: null, sidx: null,
     morph: null, morphP: null,
-    vs: { gkj: newVerState(), rnksv: newVerState(), modern: newVerState() },
+    vs: { gkj: newVerState(), rnksv: newVerState(), modern: newVerState(), klb: newVerState(), kb: newVerState() },
     book: LSget('bib.book', 'Act'), ch: +LSget('bib.ch', 1) || 1,
     ver: (function () { var v = LSget('bib.ver', 'gkj'); return VERS[v] ? v : 'gkj'; })(),
     q: '', results: null,
@@ -197,7 +199,7 @@
     }
     return null;
   }
-  // ── 드라이브 역본 불러오기 (개역개정·표준새번역·현대어성경) ──
+  // ── 드라이브 역본 불러오기 (개역개정·표준새번역·현대어성경·현대인의성경·우리말성경) ──
   function tryVer(v) {
     if (v === 'krv') return Promise.resolve();
     var s = B.vs[v]; if (!s) return Promise.resolve();
@@ -296,7 +298,7 @@
     var ev = effVer();
     vb.textContent = VERS[ev].label + ' ▾';
     vb.classList.toggle('krv', ev === 'krv');
-    vb.classList.toggle('alt', ev === 'rnksv' || ev === 'modern');
+    vb.classList.toggle('alt', ev !== 'gkj' && ev !== 'krv');
     var note = $('#bibVerNote');
     if (note) note.textContent = verNoteText();
     renderVerMenu();
@@ -709,8 +711,8 @@
     if (B.book === NOTE.code && B.ch === NOTE.ch) renderVerses();
     paintAct();
   }
-  // ── 역본비교 (v21: 개역개정 · 표준새번역 · 현대어성경 · 개역한글) ──
-  var CMP_ID = { gkj: 'cmpGkj', rnksv: 'cmpRnksv', modern: 'cmpModern', krv: 'cmpKrv' };
+  // ── 역본비교 (개역개정 · 표준새번역 · 현대어성경 · 현대인의성경 · 우리말성경 · 개역한글) ──
+  var CMP_ID = { gkj: 'cmpGkj', rnksv: 'cmpRnksv', modern: 'cmpModern', klb: 'cmpKlb', kb: 'cmpKb', krv: 'cmpKrv' };
   function verVerseInfo(vkey, code, ch, v) {
     if (vkey === 'krv') return { ok: true, text: krvVerseText(code, ch, v) };
     var st = B.vs[vkey];
@@ -739,7 +741,7 @@
     // 역본마다 절 수가 다른 곳(현대어성경 창세기 15장 등)도 있으니 불러온 역본들의 가장 긴 장을 기준으로 넘긴다
     var mx = 0;
     if (B.meta && B.meta.krv && B.meta.krv[code]) mx = Math.max(mx, B.meta.krv[code][ch - 1] || 0);
-    ['gkj', 'rnksv', 'modern'].forEach(function (vk) {
+    ['gkj', 'rnksv', 'modern', 'klb', 'kb'].forEach(function (vk) {
       var d = verData(vk); var g = d && d.books && d.books[code];
       if (g && g.c && g.c[ch - 1]) mx = Math.max(mx, g.c[ch - 1].length);
     });
@@ -1235,7 +1237,7 @@
     _forceCloseVer: function () { hideVerMenu(); },
     setVer: function (v) { chooseVer(v); },
     state: function () {
-      return { book: B.book, ch: B.ch, ver: effVer(), verWant: B.ver, gkj: B.vs.gkj.state, rnksv: B.vs.rnksv.state, modern: B.vs.modern.state,
+      return { book: B.book, ch: B.ch, ver: effVer(), verWant: B.ver, gkj: B.vs.gkj.state, rnksv: B.vs.rnksv.state, modern: B.vs.modern.state, klb: B.vs.klb.state, kb: B.vs.kb.state,
         vmenu: !$('#bibVerMenu').hidden, strong: !!B.strong, morph: !!B.morph,
         q: B.q, act: !$('#bibAct').hidden, actV: ACT.v, actTitle: $('#actTitle') ? $('#actTitle').textContent : '',
         cmp: !$('#bibCmp').hidden, cmpV: CMP.v, noteDlg: !$('#bibNote').hidden,

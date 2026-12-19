@@ -171,6 +171,8 @@
   function bibleKrv() { return bibleFile('bibleKrvId', CONF.FILES.bibleKrv); }
   function bibleModern() { return bibleFile('bibleModernId', CONF.FILES.bibleModern); }
   function bibleRnksv() { return bibleFile('bibleRnksvId', CONF.FILES.bibleRnksv); }
+  function bibleKlb() { return bibleFile('bibleKlbId', CONF.FILES.bibleKlb); }
+  function bibleKb() { return bibleFile('bibleKbId', CONF.FILES.bibleKb); }
 
   // ── 책 본문 ────────────────────────────────────────────────
   var PAGE_RE = /---\s*\[p\.(\d+)\]\s*---/g;
@@ -373,7 +375,9 @@
 
     bibleKrv: function () { return bibleKrv(); },
     bibleModern: function () { return bibleModern(); },
-    bibleRnksv: function () { return bibleRnksv(); }
+    bibleRnksv: function () { return bibleRnksv(); },
+    bibleKlb: function () { return bibleKlb(); },
+    bibleKb: function () { return bibleKb(); }
   };
 
   S.API = API;
@@ -381,6 +385,6 @@
     books: books, songs: songs, bookPages: bookPages, bookMeta: bookMeta,
     checklist: checklistText, appSettings: appSettings, findId: findId, getText: getText,
     pdfInfo: pdfInfo, pdfRange: pdfRange, bibleKrv: bibleKrv,
-    bibleModern: bibleModern, bibleRnksv: bibleRnksv
+    bibleModern: bibleModern, bibleRnksv: bibleRnksv, bibleKlb: bibleKlb, bibleKb: bibleKb
   };
 })();
