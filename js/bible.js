@@ -59,6 +59,7 @@
     bm: LSget('bibbm', {}) || {},
     hl: LSget('bibhl', {}) || {},       // code ch:v -> 색 이름(pink…purple)
     notes: LSget('bibnote', {}) || {},  // code ch:v -> 메모 글
+    fontSize: Math.max(12, Math.min(26, +LSget('bib.font', 16) || 16)),
     started: false
   };
   var VS = { code: '', ch: 1, v: 1, sel: 0, all: [], tcount: 0 };
@@ -1095,7 +1096,24 @@
   }
 
   // ══════════ 이벤트 연결 ══════════
+  function applyBibFont() {
+    var el = $('#bibVerses');
+    if (el) el.style.setProperty('--bib-fs', B.fontSize + 'px');
+  }
   function bind() {
+    applyBibFont();
+    $('#bibFontDown').onclick = function () {
+      B.fontSize = Math.max(12, B.fontSize - 1);
+      LSset('bib.font', B.fontSize);
+      applyBibFont();
+      toast('글자 크기 ' + B.fontSize + 'px');
+    };
+    $('#bibFontUp').onclick = function () {
+      B.fontSize = Math.min(26, B.fontSize + 1);
+      LSset('bib.font', B.fontSize);
+      applyBibFont();
+      toast('글자 크기 ' + B.fontSize + 'px');
+    };
     $('#bibPick').onclick = tocOpen;
     $('#bibPrevCh').onclick = function () { gotoChapter(B.ch - 1); };
     $('#bibNextCh').onclick = function () { gotoChapter(B.ch + 1); };

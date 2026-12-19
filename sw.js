@@ -9,17 +9,17 @@
  * - activate: 옛 판 캐시를 지우고 clients.claim()으로 열린 화면을 즉시 넘겨받는다.
  * - index.html: controllerchange가 오면 한 번 새로고침해 새 판을 바로 보여 준다.
  */
-const VERSION = 'seojae-v24';
-// v24 (2026-12-19): 앱 타이틀을 '교회 사역 서재'로 변경
+const VERSION = 'seojae-v25';
+// v25 (2026-12-19): 성경·원어 탭 글자 크기 조절(A－/A＋) 추가
 const SHELL = [
   './',
   './index.html',
-  './config.js?v=24',
-  './js/auth.js?v=24',
-  './js/data.js?v=24',
-  './js/ai.js?v=24',
-  './js/bible.js?v=24',
-  './js/app.js?v=24',
+  './config.js?v=25',
+  './js/auth.js?v=25',
+  './js/data.js?v=25',
+  './js/ai.js?v=25',
+  './js/bible.js?v=25',
+  './js/app.js?v=25',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',

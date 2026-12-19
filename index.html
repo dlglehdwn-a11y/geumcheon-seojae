@@ -421,7 +421,7 @@
   .vopt .sub{margin-left:auto;font-size:10.5px;font-weight:500;color:var(--ink3);text-align:right}
   .vopt.on{background:color-mix(in srgb,var(--seal) 10%,var(--card));box-shadow:inset 3px 0 0 var(--seal)}
   .vopt.on .chk{opacity:1}
-  .bib-bmbtn{margin-left:auto;padding:3px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);
+  .bib-bmbtn{padding:3px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);
     font-size:11px;color:var(--ink2);font-weight:600}
   .bib-bmbtn b{color:var(--gold)}
 
@@ -438,7 +438,7 @@
     background:var(--card);border:1px solid var(--line2)}
   .vrow:active{background:var(--card2)}
   .vrow .vn{flex:none;min-width:24px;font-size:11.5px;font-weight:800;color:var(--seal);font-variant-numeric:tabular-nums;padding-top:3px;text-align:right}
-  .vrow .vt{flex:1;min-width:0;font-family:"Noto Serif KR","Noto Serif",Hahmlet,serif;font-size:15.5px;line-height:1.72;
+  .vrow .vt{flex:1;min-width:0;font-family:"Noto Serif KR","Noto Serif",Hahmlet,serif;font-size:var(--bib-fs,15.5px);line-height:1.72;
     letter-spacing:-.25px;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
   .vrow.dim{background:transparent;border-style:dashed}
   .vrow.dim .vt{color:var(--ink3);font-family:inherit;font-size:12.5px}
@@ -810,6 +810,8 @@
     <div class="bib-meta">
       <button class="bib-verb" id="bibVerBtn" title="역본 선택 — 개역개정·표준새번역·현대어성경·개역한글">개역개정 <span class="car">▾</span></button>
       <span id="bibVerNote"></span>
+      <button class="bib-bmbtn" id="bibFontDown" style="margin-left:auto" title="글자 작게">A－</button>
+      <button class="bib-bmbtn" id="bibFontUp" title="글자 크게">A＋</button>
       <button class="bib-bmbtn" id="bibBmBtn">★ 북마크 <b id="bibBmCount">0</b></button>
     </div>
     <!-- ══ 역본 선택 메뉴 (v21) ══ -->
@@ -1073,12 +1075,12 @@
 <div class="toast" id="toast"></div>
 
 
-<script src="./config.js?v=24"></script>
-<script src="./js/auth.js?v=24"></script>
-<script src="./js/data.js?v=24"></script>
-<script src="./js/ai.js?v=24"></script>
-<script src="./js/bible.js?v=24"></script>
-<script src="./js/app.js?v=24"></script>
+<script src="./config.js?v=25"></script>
+<script src="./js/auth.js?v=25"></script>
+<script src="./js/data.js?v=25"></script>
+<script src="./js/ai.js?v=25"></script>
+<script src="./js/bible.js?v=25"></script>
+<script src="./js/app.js?v=25"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
