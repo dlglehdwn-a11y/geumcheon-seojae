@@ -132,7 +132,7 @@
   .more{display:flex;justify-content:center;padding:14px 0 4px}
   .more button{padding:9px 20px;border-radius:11px;background:var(--card2);border:1px solid var(--line);font-size:13px;color:var(--ink2)}
 
-  /* ── v22 서재·찬양 묶음 — 대분류 탭 + 콤보박스 + 접기 카드 ── */
+  /* ── v22 서재 묶음 — 대분류 탭 + 콤보박스 + 접기 카드 ── */
   .barrow{display:flex;align-items:center;gap:6px;margin:7px 2px 0}
   .barrow select.sel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 8px;font-size:12.5px;min-width:0;height:36px}
   .barrow select.ser{flex:1;min-width:0;font-weight:700}
@@ -622,6 +622,74 @@
   .bm-panel h4{margin:0 0 6px;font-size:12px;color:var(--ink2)}
   .bm-item{display:block;width:100%;text-align:left;padding:7px 4px;border-bottom:1px solid var(--line2);font-size:12.5px;color:var(--ink2);line-height:1.5}
   .bm-item b{color:var(--seal);margin-right:5px}
+
+  /* ══════ v31 성경 기능 모음 바텀시트 · 이전/다음 장 바 ══════ */
+  .bib-toolsbtn{background:color-mix(in srgb,var(--seal) 10%,var(--card));border-color:color-mix(in srgb,var(--seal) 38%,var(--line));color:var(--seal);font-weight:700}
+  .btools-sheet{max-width:620px;padding-top:4px}
+  .btools-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 6px}
+  .btools-head h3{margin:0;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:20px;font-weight:800;letter-spacing:-.4px;color:var(--ink)}
+  .btools-x{flex:none;width:34px;height:34px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:13px;color:var(--ink2);cursor:pointer}
+  .btools-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:2px 0 4px}
+  .btile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:94px;padding:10px 3px 9px;border-radius:14px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+  .btile:hover,.btile:active{background:var(--card2)}
+  .btile .bic{width:46px;height:46px;display:grid;place-items:center;color:var(--ink);font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:25px;font-weight:800;letter-spacing:-1px;line-height:1}
+  .btile .bic svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .btile.btile-cont{background:var(--card2)}
+  .btile.btile-cont .bic{color:var(--seal)}
+  .btile .blb{font-size:13px;font-weight:600;letter-spacing:-.25px;color:var(--ink);white-space:nowrap}
+  .btools-panel{display:flex;flex-direction:column;min-height:0;max-height:62dvh}
+  .btools-phd{flex:none;display:flex;align-items:center;gap:8px;padding:0 2px 8px;border-bottom:1px solid var(--line2)}
+  .btools-back{flex:none;width:32px;height:32px;border-radius:9px;background:var(--card2);border:1px solid var(--line);font-size:19px;line-height:1;color:var(--ink2);cursor:pointer}
+  .btools-phd b{flex:none;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:15.5px;font-weight:800;letter-spacing:-.3px}
+  .btools-psub{flex:1;min-width:0;text-align:right;font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btools-pbody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 1px 4px}
+  .btools-empty{padding:26px 12px;text-align:center;color:var(--ink3);font-size:12.5px;line-height:1.7}
+  .titem{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 10px;border-radius:11px;border:1px solid var(--line2);background:var(--card);margin-bottom:6px;color:var(--ink);cursor:pointer}
+  .titem:active{background:var(--card2)}
+  .titem-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .titem-main b{font-size:13px;font-weight:700;letter-spacing:-.2px;color:var(--seal)}
+  .titem-sub{font-size:12px;line-height:1.5;color:var(--ink2);word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .titem-meta{flex:none;font-size:11px;color:var(--ink3);white-space:nowrap}
+  .titem-go{flex:none;color:var(--ink3);font-size:15px}
+  .thl-dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--ink3)}
+  .thl-dot.c-pink{background:var(--hl-pink)} .thl-dot.c-orange{background:var(--hl-orange)} .thl-dot.c-yellow{background:var(--hl-yellow)}
+  .thl-dot.c-green{background:var(--hl-green)} .thl-dot.c-blue{background:var(--hl-blue)} .thl-dot.c-purple{background:var(--hl-purple)}
+  .thl-star{flex:none;color:var(--gold);font-size:15px}
+  .thl-note{flex:none;color:var(--seal);font-size:15px}
+  /* 성경읽기표 */
+  .bplan-top{padding:2px 4px 8px}
+  .bplan-line{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--ink2)}
+  .bplan-line b{font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:15px;color:var(--ink)}
+  .bplan-bar{height:7px;border-radius:4px;background:var(--card2);overflow:hidden;margin:6px 0 4px}
+  .bplan-bar i{display:block;height:100%;border-radius:4px;background:var(--seal);transition:width .2s}
+  .bplan-note{margin:0;font-size:11px;color:var(--ink3)}
+  .bplan-books{display:flex;flex-direction:column;gap:8px}
+  @media(min-width:560px){ .bplan-books{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:9px} }
+  .bplan-book{border:1px solid var(--line2);border-radius:11px;background:var(--card);padding:7px 8px 8px}
+  .bplan-bhd{display:flex;align-items:baseline;gap:5px;margin-bottom:5px}
+  .bplan-bhd b{font-size:13px;font-weight:700;letter-spacing:-.2px}
+  .bplan-bhd small{font-size:10.5px;color:var(--ink3)}
+  .bplan-bcnt{margin-left:auto;font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .bplan-chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(31px,1fr));gap:4px}
+  .chapchip{height:30px;border-radius:8px;border:1px solid var(--line);background:var(--sheet);color:var(--ink2);font-size:11.5px;font-variant-numeric:tabular-nums;cursor:pointer}
+  .chapchip.on{background:var(--seal);border-color:transparent;color:#fff6ea;font-weight:700}
+  /* 주기도문·사도신경 */
+  .bprayer{padding:2px 4px 6px}
+  .bprayer-src{margin:0 0 8px;font-size:11.5px;color:var(--ink3)}
+  .bprayer-text{padding:14px 14px;border-radius:13px;background:var(--card);border:1px solid var(--line);font-family:"Noto Serif KR","Noto Serif",serif;font-size:16.5px;line-height:1.95;letter-spacing:-.2px;color:var(--ink);word-break:keep-all}
+  .btools-copy{display:block;margin:10px auto 0;padding:9px 18px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
+  @media(max-width:360px){ .btile .blb{font-size:11.5px} .btools-head h3{font-size:18px} }
+  /* 이전/다음 장 바 (v31) */
+  .bib-chnav{display:flex;gap:8px;margin:14px 0 8px}
+  .chnav-btn{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:13px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);color:var(--ink);text-align:left;cursor:pointer}
+  .chnav-btn:active{background:var(--card2)}
+  .chnav-btn.next{justify-content:flex-end;text-align:right}
+  .chnav-btn .ar{flex:none;font-size:22px;line-height:1;color:var(--seal);font-weight:700}
+  .chnav-btn .lab{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .chnav-btn .lab small{font-size:10.5px;color:var(--ink3);letter-spacing:-.1px}
+  .chnav-btn .lab b{font-size:13px;font-weight:700;letter-spacing:-.25px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chnav-btn:disabled{opacity:.38;cursor:default;box-shadow:none}
+  .chnav-btn:disabled .ar{color:var(--ink3)}
 </style>
 </head>
 <body>
@@ -686,6 +754,7 @@
       <button class="bib-bmbtn" id="bibFontDown" style="margin-left:auto" title="글자 작게">A－</button>
       <button class="bib-bmbtn" id="bibFontUp" title="글자 크게">A＋</button>
       <button class="bib-bmbtn" id="bibBmBtn">★ 북마크 <b id="bibBmCount">0</b></button>
+      <button class="bib-bmbtn bib-toolsbtn" id="bibToolsBtn" title="성경 기능 모음">☰ 기능 모음</button>
     </div>
     <!-- ══ 역본 선택 메뉴 (v21) ══ -->
     <div class="bib-vmenu" id="bibVerMenu" hidden role="menu" aria-label="역본 선택">
@@ -706,6 +775,15 @@
     <div class="bib-hint" id="bibHint"></div>
     <div id="bibSearchPanel" hidden></div>
     <div class="vlist" id="bibVerses"><div class="skel" style="height:46px"></div><div class="skel" style="height:46px"></div><div class="skel" style="height:46px"></div></div>
+    <!-- ══ 이전/다음 장 바 (v31) ══ -->
+    <div class="bib-chnav" id="bibChNav">
+      <button type="button" class="chnav-btn prev" id="bibNavPrev" aria-label="이전 장">
+        <span class="ar">‹</span><span class="lab"><small>이전 장</small><b id="bibNavPrevName">—</b></span>
+      </button>
+      <button type="button" class="chnav-btn next" id="bibNavNext" aria-label="다음 장">
+        <span class="lab"><small>다음 장</small><b id="bibNavNextName">—</b></span><span class="ar">›</span>
+      </button>
+    </div>
   </section>
 </div>
 
@@ -759,6 +837,58 @@
     <button id="actCmp">역본비교</button>
     <button id="actStrong" class="main">원어사전</button>
     <button id="actCancel">취소</button>
+  </div>
+</div>
+
+<!-- ══ 성경 기능 모음 바텀시트 (v31) ══ -->
+<div class="act-back" id="bibToolsBack" hidden></div>
+<div class="act-sheet btools-sheet" id="bibTools" hidden role="dialog" aria-modal="true" aria-label="성경 기능 모음">
+  <div class="act-grip"></div>
+  <div class="btools-head">
+    <h3 id="btoolsHeadTitle">성경 기능 모음</h3>
+    <button class="btools-x" id="btoolsClose" type="button" aria-label="닫기">✕</button>
+  </div>
+  <div class="btools-grid" id="btoolsGrid">
+    <button class="btile" type="button" data-tool="history">
+      <span class="bic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v3.6h3.6"/><path d="M12 7.6v4.8l3.2 1.9"/></svg></span>
+      <span class="blb">히스토리</span>
+    </button>
+    <button class="btile" type="button" data-tool="bookmarks">
+      <span class="bic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg></span>
+      <span class="blb">북마크</span>
+    </button>
+    <button class="btile" type="button" data-tool="highlight">
+      <span class="bic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.2l5.3 5.3-8.6 8.6H6.6L4.2 15.7z"/><path d="M10 8.8l5.3 5.3"/><path d="M4 20.5h16"/></svg></span>
+      <span class="blb">형광펜만</span>
+    </button>
+    <button class="btile" type="button" data-tool="notes">
+      <span class="bic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9l4 4V20.5H5z"/><path d="M14 3.5v4h4"/><path d="M8 12h7"/><path d="M8 15.5h4.5"/><path d="M15.2 16.4l3-3 1.6 1.6-3 3-2 .4z"/></svg></span>
+      <span class="blb">마이노트</span>
+    </button>
+    <button class="btile btile-cont" type="button" data-tool="continue">
+      <span class="bic" id="btileContBadge">—</span>
+      <span class="blb">이어읽기</span>
+    </button>
+    <button class="btile" type="button" data-tool="plan">
+      <span class="bic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 12l2.8 2.8L16 9.2"/></svg></span>
+      <span class="blb">성경읽기표</span>
+    </button>
+    <button class="btile" type="button" data-tool="prayer">
+      <span class="bic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1z"/><path d="M12 9.5v5M9.8 11.5h4.4"/></svg></span>
+      <span class="blb">주기도문</span>
+    </button>
+    <button class="btile" type="button" data-tool="creed">
+      <span class="bic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7.5c-2.6.2-4.4 1.4-5.6 3.2-1.2-2.4-3.4-3.9-6.4-4.3 1 1.5 1.4 3 1.2 4.5-2 .4-3.6 1.4-5 2.9 3.4.3 5.9 1.3 7.7 3.1 2.1 2.2 4.6 2.9 7.6 2-1.5-1.1-2.5-2.5-2.7-4.3 1.5-.5 2.6-1.6 3.2-3.1-1.2.1-2.2.3-3 .7.8-1.3 1.7-2.9 3-4.7z"/></svg></span>
+      <span class="blb">사도신경</span>
+    </button>
+  </div>
+  <div class="btools-panel" id="btoolsPanel" hidden>
+    <div class="btools-phd">
+      <button class="btools-back" id="btoolsBack" type="button" aria-label="기능 목록으로">‹</button>
+      <b id="btoolsPTitle">—</b>
+      <span class="btools-psub" id="btoolsPSub"></span>
+    </div>
+    <div class="btools-pbody" id="btoolsPBody"></div>
   </div>
 </div>
 
@@ -927,11 +1057,12 @@
 <div class="toast" id="toast"></div>
 
 
-<script src="./config.js?v=30"></script>
-<script src="./js/auth.js?v=30"></script>
-<script src="./js/data.js?v=30"></script>
-<script src="./js/bible.js?v=30"></script>
-<script src="./js/app.js?v=30"></script>
+<script src="./config.js?v=31"></script>
+<script src="./js/auth.js?v=31"></script>
+<script src="./js/data.js?v=31"></script>
+<script src="./js/bible.js?v=31"></script>
+<script src="./js/bible-tools.js?v=31"></script>
+<script src="./js/app.js?v=31"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

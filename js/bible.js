@@ -61,6 +61,7 @@
     bm: LSget('bibbm', {}) || {},
     hl: LSget('bibhl', {}) || {},       // code ch:v -> 색 이름(pink…purple)
     notes: LSget('bibnote', {}) || {},  // code ch:v -> 메모 글
+    hist: LSget('bibhist', []) || [],   // 최근 읽은 책·장 [{b,c,at}]
     fontSize: Math.max(12, Math.min(26, +LSget('bib.font', 16) || 16)),
     started: false
   };
@@ -282,6 +283,54 @@
     $('#bibPrevCh').disabled = B.ch <= 1;
     $('#bibNextCh').disabled = B.ch >= cc;
     renderVerBar();
+    renderChNav();
+  }
+  // ── 이전/다음 장 바 (v31) — 책 경계를 넘어 이어 간다 ──
+  function neighborChapter(dir) {
+    if (!B.meta) return null;
+    var bs = B.meta.books, idx = bookIdx(B.book), cc = chapterCount(B.book), ch = B.ch;
+    if (dir < 0) {
+      if (ch > 1) return { b: B.book, c: ch - 1 };
+      if (idx > 0) {
+        var pb = bs[idx - 1].id, pcc = chapterCount(pb);
+        return pcc ? { b: pb, c: pcc } : null;
+      }
+      return null;
+    }
+    if (ch < cc) return { b: B.book, c: ch + 1 };
+    if (idx >= 0 && idx < bs.length - 1) return { b: bs[idx + 1].id, c: 1 };
+    return null;
+  }
+  function renderChNav() {
+    var pv = $('#bibNavPrev'), nx = $('#bibNavNext');
+    if (!pv || !nx) return;
+    var a = neighborChapter(-1), b = neighborChapter(1);
+    pv.disabled = !a; nx.disabled = !b;
+    pv.__t = a; nx.__t = b;
+    var an = $('#bibNavPrevName'), bn = $('#bibNavNextName');
+    if (an) an.textContent = a ? (bookOf(a.b).ko + ' ' + a.c + '장') : '첫 장';
+    if (bn) bn.textContent = b ? (bookOf(b.b).ko + ' ' + b.c + '장') : '마지막 장';
+    var nav = $('#bibChNav');
+    if (nav) nav.hidden = !!B.q.trim();
+  }
+  // 책을 넘나들며 장 이동 (책이 바뀌면 책 본문을 불러온다)
+  function gotoBookChapter(book, ch) {
+    if (!bookOf(book)) return;
+    var cc = chapterCount(book);
+    ch = Math.max(1, Math.min(cc || 1, ch));
+    B.book = book; B.ch = ch;
+    LSset('bib.book', book); LSset('bib.ch', ch);
+    if (B.q.trim()) { var qi = $('#bibQ'); if (qi) qi.value = ''; B.q = ''; var qx = $('#bibQX'); if (qx) qx.hidden = true; }
+    renderBar();
+    $('#bibVerses').innerHTML = '<div class="skel" style="height:46px"></div><div class="skel" style="height:46px"></div>';
+    loadBook(book).then(function () { renderAll(); }).catch(function () {});
+    window.scrollTo(0, 0);
+  }
+  function navChapter(dir) {
+    var t = neighborChapter(dir);
+    if (!t) return;
+    if (t.b === B.book) gotoChapter(t.c);
+    else gotoBookChapter(t.b, t.c);
   }
   function verNoteText() {
     var ev = effVer();
@@ -390,9 +439,21 @@
       el.onclick = function () { openAct(B.book, B.ch, +el.dataset.v); };
     });
   }
+  function recordHist(code, ch) {
+    if (!code || !ch) return;
+    var h = [];
+    for (var i = 0; i < B.hist.length; i++) {
+      var x = B.hist[i];
+      if (!(x.b === code && x.c === ch)) h.push(x);
+    }
+    h.unshift({ b: code, c: ch, at: Date.now() });
+    if (h.length > 40) h = h.slice(0, 40);
+    B.hist = h; LSset('bibhist', B.hist);
+  }
   function renderAll() {
     if (!B.meta) return;
     if (!bookOf(B.book)) { B.book = B.meta.books[0].id; B.ch = 1; }
+    recordHist(B.book, B.ch);
     renderBar();
     renderHint();
     if (B.q.trim()) { renderSearchUI(); } else { $('#bibSearchPanel').hidden = true; $('#bibHint').hidden = false; $('#bibVerses').hidden = false; renderVerses(); }
@@ -432,6 +493,7 @@
     var cc = chapterCount(B.book);
     ch = Math.max(1, Math.min(cc, ch));
     B.ch = ch; LSset('bib.ch', ch);
+    recordHist(B.book, B.ch);
     renderBar();
     $('#bibVerses').innerHTML = '<div class="skel" style="height:46px"></div><div class="skel" style="height:46px"></div>';
     loadBook(B.book).then(function () { if (!B.q.trim()) renderVerses(); }).catch(function () {});
@@ -441,6 +503,7 @@
   // ══════════ 원어사전 검색 ══════════
   function renderSearchUI() {
     var q = B.q.trim();
+    var nav0 = $('#bibChNav'); if (nav0) nav0.hidden = !!q;
     if (!q) {
       $('#bibSearchPanel').hidden = true; $('#bibHint').hidden = false; $('#bibVerses').hidden = false;
       renderVerses(); return;
@@ -1119,6 +1182,11 @@
     $('#bibPick').onclick = tocOpen;
     $('#bibPrevCh').onclick = function () { gotoChapter(B.ch - 1); };
     $('#bibNextCh').onclick = function () { gotoChapter(B.ch + 1); };
+    // 이전/다음 장 바 (v31)
+    var navP = $('#bibNavPrev'), navN = $('#bibNavNext');
+    if (navP) navP.onclick = function () { if (this.__t) navChapter(-1); };
+    if (navN) navN.onclick = function () { if (this.__t) navChapter(1); };
+    bindSwipe();
     // 역본 배지 → 역본 선택 메뉴 (v21: 개역개정·표준새번역·현대어성경·개역한글)
     $('#bibVerBtn').onclick = function () {
       if ($('#bibVerMenu').hidden) openVerMenu(); else closeVerMenu();
@@ -1218,6 +1286,51 @@
     $('#sdSearch').onclick = focusSearchFromOverlay;
   }
 
+  // ── 좌우 스와이프로 이전/다음 장 (v31) ──
+  //   세로 스크롤·시트/모달 열림·글자 선택은 무시한다.
+  //   dx > 70px && |dx| > |dy| * 1.8, 40ms < 걸린 시간 < 900ms, 손가락 하나만.
+  function swipeBlocked() {
+    var ids = ['bibAct', 'bibNote', 'bibCmp', 'bibSheet', 'bibDetail', 'bibToc', 'bibVerMenu', 'bibTools', 'reader', 'tocBack'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el && !el.hidden) return true;
+    }
+    return false;
+  }
+  function bindSwipe() {
+    var pane = document.getElementById('pane-bible');
+    if (!pane) return;
+    var SW = { x: 0, y: 0, t: 0, on: false };
+    pane.addEventListener('touchstart', function (e) {
+      SW.on = false;
+      if (!e.touches || e.touches.length !== 1) return;
+      if (swipeBlocked()) return;
+      if (pane.hidden) return;
+      var t = e.touches[0];
+      SW.x = t.clientX; SW.y = t.clientY; SW.t = Date.now(); SW.on = true;
+    }, { passive: true });
+    pane.addEventListener('touchend', function (e) {
+      if (!SW.on) return;
+      SW.on = false;
+      if (!e.changedTouches || e.changedTouches.length !== 1) return;
+      if (swipeBlocked()) return;
+      var dt = Date.now() - SW.t;
+      if (dt < 40 || dt > 900) return;
+      var t = e.changedTouches[0];
+      var dx = t.clientX - SW.x, dy = t.clientY - SW.y;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+      // 스와이프 직후 같은 자리의 절 클릭(액션 시트)이 열리지 않게 잠깐 막는다
+      SW.suppressUntil = Date.now() + 450;
+      navChapter(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    pane.addEventListener('touchcancel', function () { SW.on = false; }, { passive: true });
+    pane.addEventListener('click', function (e) {
+      if (SW.suppressUntil && Date.now() < SW.suppressUntil) {
+        e.preventDefault(); e.stopPropagation();
+      }
+    }, true);
+  }
+
   S.Bible = {
     open: open,
     openVerse: openVerse,
@@ -1228,6 +1341,21 @@
     openDetail: openDetail,
     search: function (q) { if (q != null) { $('#bibQ').value = q; B.q = q; $('#bibQX').hidden = !q; } renderSearchUI(); },
     goto: function (book, ch, v) { tocJumpBook(book, ch, v); },
+    gotoVerse: function (book, ch, v) { tocJumpBook(book, ch, v); },
+    navChapter: navChapter,
+    load: function (code) { return loadBook(code); },
+    verseText: function (code, ch, v) { var t = verseTextFor(code, ch, v); return (t && t.text != null) ? String(t.text) : ''; },
+    history: function () { return B.hist.slice(); },
+    openNoteFor: function (book, ch, v) {
+      if (!bookOf(book)) return;
+      B.book = book; B.ch = ch; LSset('bib.book', book); LSset('bib.ch', ch);
+      renderBar();
+      loadBook(book).then(function () {
+        renderAll();
+        openAct(book, ch, v);
+        openNoteDialog();
+      }).catch(function () {});
+    },
     _forceCloseToc: function () { forceClose('biptoc'); },
     _forceCloseAct: function () { forceClose('vact'); },
     _forceCloseNote: function () { forceClose('vnote'); },
