@@ -9,16 +9,16 @@
  * - activate: 옛 판 캐시를 지우고 clients.claim()으로 열린 화면을 즉시 넘겨받는다.
  * - index.html: controllerchange가 오면 한 번 새로고침해 새 판을 바로 보여 준다.
  */
-const VERSION = 'seojae-v27';
-// v27 (2026-12-19): 성경·원어 탭 v25 동일 복원 확인, 캐시 강제 갱신
+const VERSION = 'seojae-v28';
+// v28 (2026-12-20): .empty CSS 닫는 중괄호 복원 — 성경·원어 탭 왼쪽 정렬·절 번호 간격 복구
 const SHELL = [
   './',
   './index.html',
-  './config.js?v=27',
-  './js/auth.js?v=27',
-  './js/data.js?v=27',
-  './js/bible.js?v=27',
-  './js/app.js?v=27',
+  './config.js?v=28',
+  './js/auth.js?v=28',
+  './js/data.js?v=28',
+  './js/bible.js?v=28',
+  './js/app.js?v=28',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
