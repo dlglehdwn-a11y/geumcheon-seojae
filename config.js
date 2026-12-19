@@ -17,7 +17,8 @@ window.SEOJAE_CONF = {
     books: '사역서재_목록.json',
     songs: '찬양서재_목록.json',
     checklist: '설교_세부_체크리스트.md',
-    settings: '사역서재_설정.json'   // { "geminiKey": "..." } — 동주 님 드라이브 비공개 파일
+    settings: '사역서재_설정.json',   // { "geminiKey": "..." } — 동주 님 드라이브 비공개 파일
+    bibleKrv: '개역개정.json'      // 개역개정 성경(비공개 드라이브 파일, 이름 또는 설정 파일의 bibleKrvId로 찾는다)
   },
 
   GEMINI_MODELS: ['gemini-3.7-flash', 'gemini-3.5-flash']

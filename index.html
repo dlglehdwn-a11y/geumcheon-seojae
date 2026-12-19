@@ -90,7 +90,7 @@
     border:1px solid var(--line);font-size:15px}
 
   /* ── 탭 ── */
-  .tabs{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+  .tabs{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;
     margin:10px 0 0;padding:6px 12px;background:linear-gradient(180deg,var(--paper) 78%,transparent)}
   .tab{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 4px;border-radius:11px;
     background:var(--card2);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink2);
@@ -346,6 +346,201 @@
     font-size:13px;font-weight:600;color:var(--ink)}
   .set-hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   .set-body .pinput{margin-top:2px}
+
+  /* ══════ 성경·원어 탭 (v19) ══════ */
+  :root{ --vp:#5d3f61; --vp2:#4a314f; --vp-ink:#f8f1f8; --vpt:#5d3f61; }
+  @media (prefers-color-scheme: dark){ :root{ --vp:#3c2a41; --vp2:#2d1f32; --vp-ink:#f3e8f4; --vpt:#e2bee9; } }
+  html[data-theme="dark"]{ --vp:#3c2a41; --vp2:#2d1f32; --vp-ink:#f3e8f4; --vpt:#e2bee9; }
+  html[data-theme="light"]{ --vp:#5d3f61; --vp2:#4a314f; --vp-ink:#f8f1f8; --vpt:#5d3f61; }
+  @media(max-width:430px){ .tab{font-size:11px;gap:3px;padding:9px 2px} .tab span{font-size:13px} }
+
+  .bib-bar{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+  .bib-pick{flex:1;min-width:0;display:flex;align-items:center;gap:7px;padding:10px 12px;border-radius:12px;
+    background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);text-align:left}
+  .bib-pick .ic{font-size:17px;flex:none}
+  .bib-pick .tt{flex:1;min-width:0;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:16px;font-weight:800;
+    letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bib-pick .tt small{font-family:Pretendard,system-ui,sans-serif;font-size:11px;font-weight:500;color:var(--ink3);margin-left:4px}
+  .bib-pick .car{flex:none;font-size:12px;color:var(--ink3)}
+  .bib-chb{flex:none;width:40px;height:40px;border-radius:11px;background:var(--card2);border:1px solid var(--line);
+    font-size:18px;color:var(--ink2);line-height:1}
+  .bib-chb:disabled{opacity:.3}
+  .bib-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 2px 8px;font-size:11.5px;color:var(--ink3)}
+  .bib-verb{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;
+    background:color-mix(in srgb,var(--seal) 10%,var(--card));border:1px solid color-mix(in srgb,var(--seal) 30%,var(--line));
+    color:var(--seal);font-size:11px;font-weight:700}
+  .bib-verb.krv{background:var(--card2);border-color:var(--line);color:var(--ink2)}
+  .bib-bmbtn{margin-left:auto;padding:3px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);
+    font-size:11px;color:var(--ink2);font-weight:600}
+  .bib-bmbtn b{color:var(--gold)}
+
+  .bib-search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:8px 11px;box-shadow:var(--shadow);margin-bottom:8px}
+  .bib-search input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:14px}
+  .bib-search .x{flex:none;width:24px;height:24px;border-radius:50%;background:var(--card2);color:var(--ink2);font-size:13px;line-height:1}
+  .bib-hint{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 10px}
+  .bib-hint button{padding:5px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:11.5px;color:var(--ink2)}
+  .bib-hint button b{color:var(--seal);font-weight:700;margin-right:3px}
+
+  .vlist{display:flex;flex-direction:column;gap:3px}
+  .vrow{display:flex;gap:9px;width:100%;text-align:left;padding:8px 10px 8px 9px;border-radius:11px;
+    background:var(--card);border:1px solid var(--line2)}
+  .vrow:active{background:var(--card2)}
+  .vrow .vn{flex:none;min-width:24px;font-size:11.5px;font-weight:800;color:var(--seal);font-variant-numeric:tabular-nums;padding-top:3px;text-align:right}
+  .vrow .vt{flex:1;min-width:0;font-family:"Noto Serif KR","Noto Serif",Hahmlet,serif;font-size:15.5px;line-height:1.72;
+    letter-spacing:-.25px;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
+  .vrow.dim{background:transparent;border-style:dashed}
+  .vrow.dim .vt{color:var(--ink3);font-family:inherit;font-size:12.5px}
+  .vrow .vt .orig-gr,.vrow .vt .orig-he{font-size:1.02em}
+  .vrow.flash{animation:vflash 1.6s ease-out}
+  @keyframes vflash{0%{background:color-mix(in srgb,var(--seal) 22%,var(--card))}100%{background:var(--card)}}
+  .bib-empty{margin-top:12px;padding:22px 14px;text-align:center;color:var(--ink3);font-size:12.5px;border:1px dashed var(--line);border-radius:14px;line-height:1.7}
+
+  .sres{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:var(--card);
+    border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:6px}
+  .sres:active{background:var(--card2)}
+  .sres .top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .sres .sid{flex:none;padding:1px 7px;border-radius:7px;background:color-mix(in srgb,var(--seal) 11%,var(--card));
+    border:1px solid color-mix(in srgb,var(--seal) 32%,var(--line));color:var(--seal);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+  .sres .lm{font-family:"Noto Serif","Times New Roman",serif;font-size:16.5px;font-weight:600;line-height:1.2}
+  .sres .lm.he{font-family:"Noto Serif Hebrew","Noto Serif",serif}
+  .sres .tr{font-size:11.5px;color:var(--ink3)}
+  .sres .ps{font-size:10.5px;padding:1px 6px;border-radius:6px;background:var(--card2);border:1px solid var(--line2);color:var(--ink2)}
+  .sres .ko{display:block;margin-top:4px;font-size:12.5px;line-height:1.55;color:var(--ink2);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .srch-count{margin:0 2px 7px;font-size:11.5px;color:var(--ink3)}
+  .srch-count b{color:var(--ink)}
+
+  /* 목차 검색 (3열 + 초성 키패드) */
+  .bib-toc{background:var(--card);z-index:140}
+  .bt-hd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;
+    background:var(--seal);color:#fff6ea}
+  .bt-hd h2{margin:0;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:17px;font-weight:800;letter-spacing:-.3px}
+  .bt-hd button{width:34px;height:34px;border-radius:9px;background:rgba(255,246,234,.14);color:#fff6ea;font-size:16px;line-height:1}
+  .bt-cols{flex:1;min-height:0;display:grid;grid-template-columns:1.82fr 1fr .92fr;overflow:hidden}
+  .bt-col{overflow-y:auto;-webkit-overflow-scrolling:touch;border-right:1px solid var(--line);background:var(--card)}
+  .bt-col:last-child{border-right:0}
+  .bt-cat{position:sticky;top:0;z-index:1;padding:5px 9px;background:var(--card2);border-bottom:1px solid var(--line);
+    font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:.2px}
+  .bt-book{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line2)}
+  .bt-book .ab{flex:none;min-width:25px;text-align:center;color:var(--seal);font-size:12px;font-weight:800;letter-spacing:-.3px}
+  .bt-book .nm{flex:1;min-width:0;font-size:13.5px;font-weight:650;line-height:1.25;letter-spacing:-.3px}
+  .bt-book .nm small{display:block;font-size:10px;font-weight:400;color:var(--ink3);letter-spacing:0}
+  .bt-book.on{background:color-mix(in srgb,var(--seal) 12%,var(--card))}
+  .bt-chap,.bt-vs{display:block;width:100%;padding:11px 2px;text-align:center;font-size:13px;color:var(--ink);
+    border-bottom:1px solid var(--line2);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+  .bt-chap b,.bt-vs b{font-weight:700}
+  .bt-chap.on,.bt-vs.on{background:color-mix(in srgb,var(--seal) 14%,var(--card));color:var(--seal);font-weight:800;
+    box-shadow:inset 3px 0 0 var(--seal)}
+  .bt-nores{padding:18px 10px;font-size:12px;color:var(--ink3);line-height:1.6;text-align:center}
+  .bt-foot{flex:none;border-top:1px solid var(--line);background:var(--card2);
+    padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+  .bt-fieldrow{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+  .bt-q{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 34px 10px 12px;font-size:15px;font-weight:700;
+    background:var(--card);outline:none;text-align:center;letter-spacing:.5px;color:var(--ink)}
+  .bt-q::placeholder{color:var(--seal);opacity:.95;font-weight:800}
+  .bt-q:focus{border-color:var(--seal)}
+  .bt-qwrap{position:relative;flex:1;min-width:0;display:flex}
+  .bt-qx{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;
+    background:var(--card2);color:var(--ink2);font-size:12px;line-height:1}
+  .bt-kb{flex:none;width:40px;height:40px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-size:16px}
+  .bt-keys{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+  .bt-keys button{padding:8px 0;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:16px;font-weight:700;color:var(--ink)}
+  .bt-keys button:active{background:var(--seal);color:#fff6ea}
+  .bt-keys button.bk{font-size:14px;font-weight:600}
+
+  /* 절 원어 분해 시트 */
+  .bib-sheet{z-index:150;background:var(--sheet)}
+  .vs-head{flex:none;display:flex;align-items:center;gap:3px;padding:7px 7px;background:var(--card);border-bottom:1px solid var(--line)}
+  .vs-head .navb{flex:none;width:36px;height:36px;border-radius:10px;font-size:19px;color:var(--ink2);line-height:1}
+  .vs-head .navb:disabled{opacity:.22}
+  .vs-head .tt{flex:1;min-width:0;text-align:center;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:16px;font-weight:800;
+    letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vs-head .icb{flex:none;width:36px;height:36px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:15px;line-height:1}
+  .vs-head .icb.on{color:var(--gold)}
+  .vs-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+  .vs-vtext{padding:10px 14px 10px;font-family:"Noto Serif KR","Noto Serif",serif;font-size:15.5px;line-height:1.7;
+    letter-spacing:-.2px;color:var(--ink);word-break:keep-all}
+  .vs-vtext .ref{display:inline-block;margin-right:6px;font-size:11.5px;font-weight:800;color:var(--seal)}
+  .vs-band{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:12px 12px 14px;
+    background:linear-gradient(180deg,var(--vp),var(--vp2))}
+  .vs-band::-webkit-scrollbar{display:none}
+  .wcard{flex:none;min-width:86px;max-width:128px;padding:10px 9px 9px;border-radius:12px;text-align:center;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--vp-ink);
+    display:flex;flex-direction:column;align-items:center;gap:2px}
+  .wcard.on{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.6);box-shadow:0 2px 12px rgba(0,0,0,.28)}
+  .wcard .wko{font-size:12.5px;font-weight:700;letter-spacing:-.2px;line-height:1.3;max-width:100%;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wcard .wid{font-size:10.5px;color:rgba(248,241,248,.66);font-variant-numeric:tabular-nums}
+  .wcard .wlm{font-family:"Noto Serif","Times New Roman",serif;font-size:15px;font-weight:600;line-height:1.35;word-break:break-word}
+  .wcard .wlm.he{font-family:"Noto Serif Hebrew","Noto Serif",serif;direction:rtl;unicode-bidi:isolate}
+  .wcard .wpr{font-size:11px;color:rgba(248,241,248,.72)}
+  .wlab{flex:none;align-self:center;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.16);
+    color:var(--vp-ink);font-size:10.5px;font-weight:700;writing-mode:vertical-rl;letter-spacing:2px}
+  .vs-detail{padding:14px 15px 10px}
+  .vd-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .vd-lemma{font-family:"Noto Serif","Times New Roman",serif;font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.3px;color:var(--ink)}
+  .vd-lemma.he{font-family:"Noto Serif Hebrew","Noto Serif",serif}
+  .vd-id{flex:none;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card2);
+    font-size:12.5px;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .vd-open{margin-left:auto;flex:none;padding:6px 11px;border-radius:10px;background:var(--seal);color:#fff6ea;font-size:12px;font-weight:700}
+  .vd-pron{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:5px;color:var(--vpt)}
+  .vd-pron b{font-size:15px;font-weight:700}
+  .vd-pron span{font-size:15px;font-weight:800}
+  .vd-pron em{font-style:normal;font-size:11px;padding:1px 7px;border-radius:6px;background:var(--card2);border:1px solid var(--line2);color:var(--ink2)}
+  .vd-sec{margin-top:12px}
+  .vd-sec .lbl{display:block;margin:0 0 4px;font-size:11px;font-weight:800;letter-spacing:.2px;color:var(--ink3)}
+  .vd-morph{display:inline-block;padding:7px 11px;border-radius:10px;background:var(--card2);border:1px solid var(--line2);
+    font-size:13px;font-weight:600;color:var(--ink);line-height:1.5}
+  .vd-ko{font-size:14.5px;line-height:1.65;letter-spacing:-.2px;color:var(--ink);word-break:keep-all}
+  .vd-kws{display:flex;flex-wrap:wrap;gap:5px}
+  .vd-kws span{padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--gold) 13%,transparent);
+    border:1px solid color-mix(in srgb,var(--gold) 28%,transparent);color:var(--gold);font-size:11.5px;font-weight:700}
+  .vd-rels{display:flex;flex-wrap:wrap;gap:6px}
+  .relchip{display:inline-flex;align-items:baseline;gap:5px;padding:6px 10px;border-radius:10px;background:var(--card);
+    border:1px solid var(--line);font-size:12px;color:var(--ink)}
+  .relchip b{color:var(--seal);font-weight:800;font-size:11.5px}
+  .relchip i{font-style:normal;font-family:"Noto Serif",serif;font-size:13.5px}
+  .relchip i.he{font-family:"Noto Serif Hebrew","Noto Serif",serif}
+  .relchip small{color:var(--ink3);font-size:10.5px}
+  .vd-eng{font-size:12px;line-height:1.55;color:var(--ink2);padding:9px 11px;border-radius:10px;background:var(--card2);border:1px solid var(--line2)}
+  .vd-eng b{display:block;font-size:10.5px;font-weight:700;color:var(--ink3);margin-bottom:2px}
+  .vs-actions{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(6px)}
+  .vs-actions button{flex:1;padding:11px 6px;border-radius:11px;background:var(--card2);border:1px solid var(--line);
+    font-size:12.5px;font-weight:700;color:var(--ink)}
+  .vs-actions button.main{background:var(--seal);color:#fff6ea;border-color:transparent}
+  .vs-empty{padding:26px 16px;text-align:center;color:var(--ink3);font-size:13px;line-height:1.7}
+
+  /* 원어사전 상세 */
+  .bib-detail{z-index:160;background:var(--sheet)}
+  .sd-head{flex:none;display:flex;align-items:center;gap:8px;padding:9px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+  .sd-head .icb{flex:none;width:36px;height:36px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:17px}
+  .sd-head .tt{flex:1;min-width:0;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:15.5px;font-weight:800;letter-spacing:-.3px}
+  .sd-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(30px + env(safe-area-inset-bottom))}
+  .sd-lemma{font-family:"Noto Serif","Times New Roman",serif;font-size:38px;font-weight:700;line-height:1.15;color:var(--ink)}
+  .sd-lemma.he{font-family:"Noto Serif Hebrew","Noto Serif",serif}
+  .sd-idrow{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .sd-id{font-size:14px;font-weight:800;color:var(--seal);padding:2px 10px;border-radius:999px;
+    background:color-mix(in srgb,var(--seal) 10%,var(--card));border:1px solid color-mix(in srgb,var(--seal) 32%,var(--line))}
+  .sd-pron{font-size:15px;font-weight:700;color:var(--vpt)}
+  .sd-pron small{font-weight:500;font-size:12px;color:var(--ink3);margin-left:6px}
+  .sd-pos{font-size:11.5px;padding:2px 8px;border-radius:6px;background:var(--card2);border:1px solid var(--line2);color:var(--ink2)}
+  .sd-card{margin-top:14px;padding:13px 14px;border-radius:13px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+  .sd-card .lbl{display:block;margin:0 0 5px;font-size:11px;font-weight:800;letter-spacing:.2px;color:var(--ink3)}
+  .sd-komean{font-size:15.5px;line-height:1.65;letter-spacing:-.2px;color:var(--ink);word-break:keep-all}
+  .sd-eng{font-size:12.5px;line-height:1.55;color:var(--ink2)}
+  .sd-eng p{margin:0 0 6px}
+  .sd-eng p:last-child{margin:0}
+  .sd-eng b{color:var(--ink3);font-weight:700;font-size:11px;margin-right:4px}
+  .sd-big{margin-top:4px}
+  .sd-btns{display:flex;gap:6px;margin-top:14px}
+  .sd-btns button{flex:1;padding:11px;border-radius:11px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;font-weight:700}
+  .sd-btns button.main{background:var(--seal);color:#fff6ea;border-color:transparent}
+  .bm-panel{margin-bottom:10px;padding:10px 11px;border-radius:13px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+  .bm-panel h4{margin:0 0 6px;font-size:12px;color:var(--ink2)}
+  .bm-item{display:block;width:100%;text-align:left;padding:7px 4px;border-bottom:1px solid var(--line2);font-size:12.5px;color:var(--ink2);line-height:1.5}
+  .bm-item b{color:var(--seal);margin-right:5px}
 </style>
 </head>
 <body>
@@ -367,6 +562,7 @@
     <button class="tab is-on" data-tab="lib" role="tab"><span>📚</span>디지털 서재</button>
     <button class="tab" data-tab="song" role="tab"><span>🎵</span>찬양 서재</button>
     <button class="tab" data-tab="ai" role="tab"><span>✍️</span>성경 연구</button>
+    <button class="tab" data-tab="bible" role="tab"><span>📖</span>성경·원어</button>
   </nav>
 
   <!-- ══ 탭 1 · 디지털 서재 ══ -->
@@ -440,6 +636,92 @@
     </div>
     <div class="empty" id="aiEmpty">본문을 적고 루틴을 누르면<br>서재 주석에서 근거 쪽을 찾아 답합니다.</div>
   </section>
+
+  <!-- ══ 탭 4 · 성경·원어 ══ -->
+  <section class="pane" id="pane-bible" hidden>
+    <div class="bib-bar">
+      <button class="bib-pick" id="bibPick" title="성경 목차 검색">
+        <span class="ic">📖</span>
+        <span class="tt" id="bibPickTt">성경 불러오는 중…</span>
+        <span class="car">▾</span>
+      </button>
+      <button class="bib-chb" id="bibPrevCh" title="이전 장">‹</button>
+      <button class="bib-chb" id="bibNextCh" title="다음 장">›</button>
+    </div>
+    <div class="bib-meta">
+      <button class="bib-verb" id="bibVerBtn" title="판본 바꾸기">개역개정</button>
+      <span id="bibVerNote"></span>
+      <button class="bib-bmbtn" id="bibBmBtn">★ 북마크 <b id="bibBmCount">0</b></button>
+    </div>
+    <div class="bm-panel" id="bibBmPanel" hidden></div>
+    <div class="bib-search">
+      <span>🔎</span>
+      <input id="bibQ" placeholder="원어사전 찾기 — G26 · 아가페 · 헤세드 · 사랑" autocomplete="off" spellcheck="false">
+      <button class="x" id="bibQX" hidden>×</button>
+    </div>
+    <div class="bib-hint" id="bibHint"></div>
+    <div id="bibSearchPanel" hidden></div>
+    <div class="vlist" id="bibVerses"><div class="skel" style="height:46px"></div><div class="skel" style="height:46px"></div><div class="skel" style="height:46px"></div></div>
+  </section>
+</div>
+
+<!-- ══ 성경 목차 검색 (3열 + 초성 키패드) ══ -->
+<div class="overlay bib-toc" id="bibToc" hidden>
+  <header class="bt-hd">
+    <h2>성경목차검색</h2>
+    <button id="btClose" aria-label="닫기">✕</button>
+  </header>
+  <div class="bt-cols">
+    <div class="bt-col" id="btBooks"></div>
+    <div class="bt-col" id="btChaps"></div>
+    <div class="bt-col" id="btVerses"></div>
+  </div>
+  <footer class="bt-foot">
+    <div class="bt-fieldrow">
+      <div class="bt-qwrap">
+        <input class="bt-q" id="btQ" autocomplete="off" spellcheck="false" enterkeyhint="go">
+        <button class="bt-qx" id="btQX" hidden aria-label="지우기">✕</button>
+      </div>
+      <button class="bt-kb" id="btKb" title="키보드로 입력">⌨</button>
+    </div>
+    <div class="bt-keys" id="btKeys">
+      <button data-k="ㄱ">ㄱ</button><button data-k="ㄴ">ㄴ</button><button data-k="ㄷ">ㄷ</button><button data-k="ㄹ">ㄹ</button><button data-k="ㅁ">ㅁ</button>
+      <button data-k="ㅂ">ㅂ</button><button data-k="ㅅ">ㅅ</button><button data-k="ㅇ">ㅇ</button><button data-k="ㅈ">ㅈ</button><button data-k="ㅊ">ㅊ</button>
+      <button data-k="ㅋ">ㅋ</button><button data-k="ㅌ">ㅌ</button><button data-k="ㅍ">ㅍ</button><button data-k="ㅎ">ㅎ</button><button data-k="back" class="bk">⌫</button>
+    </div>
+  </footer>
+</div>
+
+<!-- ══ 절 원어 분해 시트 ══ -->
+<div class="overlay bib-sheet" id="bibSheet" hidden>
+  <header class="vs-head">
+    <button class="navb" id="vsPrev" title="이전 절">‹</button>
+    <div class="tt" id="vsTitle">—</div>
+    <button class="navb" id="vsNext" title="다음 절">›</button>
+    <button class="icb" id="vsSearch" title="원어사전 검색">🔍</button>
+    <button class="icb" id="vsBm" title="북마크">☆</button>
+    <button class="icb" id="vsClose" title="닫기">✕</button>
+  </header>
+  <div class="vs-body" id="vsBody">
+    <div class="vs-vtext" id="vsVtext"></div>
+    <div class="vs-band" id="vsBand"></div>
+    <div class="vs-detail" id="vsDetail"></div>
+  </div>
+  <footer class="vs-actions">
+    <button id="vsCopy">복사하기</button>
+    <button id="vsBmBtn">☆ 북마크</button>
+    <button class="main" id="vsDictBtn">원어사전 상세</button>
+  </footer>
+</div>
+
+<!-- ══ 원어사전 상세 ══ -->
+<div class="overlay bib-detail" id="bibDetail" hidden>
+  <header class="sd-head">
+    <button class="icb" id="sdClose" aria-label="뒤로">‹</button>
+    <div class="tt" id="sdTitle">원어사전</div>
+    <button class="icb" id="sdSearch" title="원어사전 검색">🔎</button>
+  </header>
+  <div class="sd-body" id="sdBody"></div>
 </div>
 
 <!-- ══ 리더 ══ -->
@@ -568,11 +850,12 @@
 <div class="toast" id="toast"></div>
 
 
-<script src="./config.js?v=18"></script>
-<script src="./js/auth.js?v=18"></script>
-<script src="./js/data.js?v=18"></script>
-<script src="./js/ai.js?v=18"></script>
-<script src="./js/app.js?v=18"></script>
+<script src="./config.js?v=19"></script>
+<script src="./js/auth.js?v=19"></script>
+<script src="./js/data.js?v=19"></script>
+<script src="./js/ai.js?v=19"></script>
+<script src="./js/bible.js?v=19"></script>
+<script src="./js/app.js?v=19"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

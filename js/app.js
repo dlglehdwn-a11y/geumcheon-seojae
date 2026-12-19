@@ -91,6 +91,9 @@
     else if(layer === 'reader'){ $('#tocBack').hidden = true; $('#rdFind').hidden = true; $('#reader').hidden = true; srcDestroyDoc(); }
     else if(layer === 'srcpdf') hideSrcModal();
     else if(layer === 'viewer') $('#viewer').hidden = true;
+    else if(layer === 'biptoc') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseToc(); }
+    else if(layer === 'vsheet') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseSheet(); }
+    else if(layer === 'sdetail') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseDetail(); }
     else if(layer === 'tab') showTab('lib', true);
   }
   function navCloseTo(depth){
@@ -146,12 +149,13 @@
   applyTheme();
 
   // ── 탭 ──
-  var TABS = { lib: '#pane-lib', song: '#pane-song', ai: '#pane-ai' };
+  var TABS = { lib: '#pane-lib', song: '#pane-song', ai: '#pane-ai', bible: '#pane-bible' };
   function showTab(k, silent){
     Object.keys(TABS).forEach(function(x){ $(TABS[x]).hidden = (x!==k); });
     $$('.tab').forEach(function(b){ b.classList.toggle('is-on', b.dataset.tab===k); });
     window.scrollTo(0,0);
     if(k==='song' && !S.loaded) loadSongs();
+    if(k==='bible' && window.SEOJAE && SEOJAE.Bible) { try { SEOJAE.Bible.open(); } catch(e){} }
     if(silent) return;
     // 다른 탭으로 이동도 히스토리에 쌓아 두어, 폰 뒤로가기로 첫 탭(디지털 서재)에 돌아오게 한다
     var has = NAV.stack.indexOf('tab') >= 0;
@@ -1206,6 +1210,7 @@
   // ══════════ 시작 ══════════
   window.__seojae = { md: mdToHtml, open: openBook, songs: loadSongs, song: openSong, tab: showTab,
                       toc: openToc, tocClose: closeToc, tocJump: tocJump, goto: gotoIdx,
+                      navPush: navPush, navClose: navClose, navHas: function(l){ return NAV.stack.indexOf(l) >= 0; },
                       find: function(){ $('#rdFindBtn').onclick(); },
                       source: openSource, srcStep: srcStep, srcZoom: srcCycleZoom, srcClose: hideSrcModal,
                       srcState: function(){ return { open: !$('#srcModal').hidden, page: SRC.page, numPages: SRC.numPages,
@@ -1244,7 +1249,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-18.13';
+  window.__APP_BUILD = '2026-12-19.1';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){

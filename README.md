@@ -10,10 +10,23 @@ GitHub Pages에서 앱 껍데기만 내려받고, 서재 자료는 **동주 님 
 2. **🎵 찬양 서재** — 1,753곡 · 6,493장 악보, 키 필터, 원곡 키/빠르기/주제, 전체화면 악보 뷰어
 3. **✍️ 성경 연구** — 본문을 적고 `설교 준비하자` / `본문 분석해 줘` / `구속사로 분석` / `배경 연구`를 누르면
    서재 주석에서 그 본문이 실린 쪽을 찾아 발췌하고, 제미나이로 근거 있는 결과를 씁니다.
+4. **📖 성경·원어** — 성경 본문(개역개정은 로그인 후 드라이브의 비공개 `개역개정.json` — 최우선 / 없으면 공개 도메인 개역한글 내장),
+   책·장·절 3열 목차 검색(+초성 키패드: `ㅅㄷㅎㅈ` → 사도행전), 절을 누르면 원어 단어 카드·문법 분해(TAHOT/TAGNT)·
+   스트롱 원어사전(검색: G26·헤세드·사랑)·관련 어원 이동·복사·북마크
+
+## 원어 자료 출처
+
+- **STEPBible TAHOT·TAGNT** (단어별 원어·형태소·스트롱 번호) — Tyndale House / STEPBible.org, **CC BY 4.0** (https://github.com/STEPBible/STEPBible-Data)
+- **STEPBible TBESG·TBESH / TEGMC·TEHMC** (품사·형태소 코드 해설) — STEPBible.org, **CC BY 4.0**
+- **OpenScriptures Strong's Greek/Hebrew Dictionary** — James Strong(1890/1894), Open Scriptures, **CC BY-SA**
+- 한국어 뜻·한글 음역 — 위 영어 원문을 바탕으로 정리(앱 `data/strongs.json`)
+- **개역한글(1961)** — 대한성서공회 저작재산권 기간 만료(공개 도메인), 디지털 본문 thiagobodruk/bible `ko_krv.json`(MIT 구조)
+- **개역개정** — 저작권이 있는 본문이므로 저장소에 넣지 않는다. 동주 님 구글 드라이브 비공개 파일(`사역서재_찾기/웹앱/개역개정.json`)에서 로그인 후 Drive API로만 읽는다.
 
 ## 이 저장소에 없는 것 (일부러)
 
 - 서재 목록 JSON, 책 본문, 악보, 설교 체크리스트, 제미나이 API 키, 드라이브 파일 ID
+- 개역개정 성경 본문 (비공개 드라이브 파일에서만 읽음)
 - 로그인 정보
 
 모두 공개 저장소에 올리지 않았습니다. 앱은 파일을 **이름으로** 찾고(`config.js`의 `FILES`),
@@ -31,11 +44,13 @@ index.html   화면(HTML·CSS)
 js/auth.js   구글 로그인 (Google Identity Services, 드라이브 읽기 전용) — 토큰(1시간) 만료 시 무음 갱신, 막히면 [다시 로그인하기]
 js/data.js   드라이브 REST API — 서재 목록·책 본문·악보
 js/ai.js     성경 연구 AI (발췌·프롬프트·제미나이 호출)
+js/bible.js  📖 성경·원어 탭 (본문·원어 분해 시트·목차 검색·원어사전 검색·상세)
 js/app.js    화면 동작
 sw.js        서비스 워커(앱 껍데기 캐시, 설치 요건 · VERSION을 올리면 새 판이 바로 적용)
+data/        meta.json · strongs.json(원어사전 14,290항목) · morph-ko.json(문법 해설) · orig/(권별 원어 분해) · krv/(권별 개역한글)
+config.js    OAuth 클라이언트 ID, 허용 계정, 드라이브 파일 이름
 manifest.json / icons/  설치 아이콘(인주색 書)
 vendor/pdfjs/  PDF.js 3.11 (Apache-2.0) — 원본 PDF 쪽 렌더링 엔진·한글 CMap·표준 글꼴
-config.js    OAuth 클라이언트 ID, 허용 계정, 드라이브 파일 이름
 ```
 
-서재 자료는 브라우저 메모리에만 있고 기기에 남지 않습니다. 악보 그림만 캐시에 임시 보관합니다.
+서재 자료는 브라우저 메모리에만 있고 기기에 남지 않습니다. 악보 그림과 성경·원어 data 파일만 서비스 워커 캐시에 임시 보관합니다.

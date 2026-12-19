@@ -142,6 +142,24 @@
       .catch(function (e) { if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e; return {}; });
   }
 
+  /** 개역개정 성경 — 동주 님 드라이브 비공개 파일(사역서재_찾기/웹앱/개역개정.json).
+   *  설정 파일(사역서재_설정.json)의 bibleKrvId가 있으면 그 ID로 바로 받고,
+   *  없거나 낡았으면 이름(개역개정.json)으로 찾는다. 본문은 저장소에 절대 넣지 않는다. */
+  function bibleKrv() {
+    return appSettings().then(function (st) {
+      if (st && st.bibleKrvId) {
+        return drive('/files/' + encodeURIComponent(st.bibleKrvId), { alt: 'media', supportsAllDrives: true })
+          .then(function (r) { return r.text(); })
+          .catch(function (e) {
+            if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e;
+            delete ids[CONF.FILES.bibleKrv]; LSset(ID_KEY, ids);
+            return getText(CONF.FILES.bibleKrv, true);
+          });
+      }
+      return getText(CONF.FILES.bibleKrv);
+    }).then(function (t) { return JSON.parse(t); });
+  }
+
   // ── 책 본문 ────────────────────────────────────────────────
   var PAGE_RE = /---\s*\[p\.(\d+)\]\s*---/g;
 
@@ -342,13 +360,14 @@
     pdfRange: pdfRange,
 
     aiRun: function (kind, passage) { return S.AI.run(kind, passage); },
-    aiFollow: function (passage, q, prev) { return S.AI.follow(passage, q, prev); }
+    aiFollow: function (passage, q, prev) { return S.AI.follow(passage, q, prev); },
+    bibleKrv: function () { return bibleKrv(); }
   };
 
   S.API = API;
   S.Data = {
     books: books, songs: songs, bookPages: bookPages, bookMeta: bookMeta,
     checklist: checklistText, appSettings: appSettings, findId: findId, getText: getText,
-    pdfInfo: pdfInfo, pdfRange: pdfRange
+    pdfInfo: pdfInfo, pdfRange: pdfRange, bibleKrv: bibleKrv
   };
 })();
