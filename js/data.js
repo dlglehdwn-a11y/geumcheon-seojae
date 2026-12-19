@@ -136,29 +136,41 @@
       .catch(function (e) { if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e; checklist = ''; return ''; });
   }
 
-  /** 앱 설정(제미나이 키) — 동주 님 드라이브의 비공개 파일에서 읽는다 */
+  /** 앱 설정(제미나이 키·역본 파일 ID) — 동주 님 드라이브의 비공개 파일에서 읽는다(한 번 읽고 기억) */
+  var settingsP = null;
   function appSettings() {
-    return getText(CONF.FILES.settings).then(function (t) { return JSON.parse(t) || {}; })
-      .catch(function (e) { if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e; return {}; });
+    if (settingsP) return settingsP;
+    settingsP = getText(CONF.FILES.settings).then(function (t) { return JSON.parse(t) || {}; })
+      .catch(function (e) {
+        settingsP = null;
+        if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e;
+        return {};
+      });
+    return settingsP;
   }
 
-  /** 개역개정 성경 — 동주 님 드라이브 비공개 파일(사역서재_찾기/웹앱/개역개정.json).
-   *  설정 파일(사역서재_설정.json)의 bibleKrvId가 있으면 그 ID로 바로 받고,
-   *  없거나 낡았으면 이름(개역개정.json)으로 찾는다. 본문은 저장소에 절대 넣지 않는다. */
-  function bibleKrv() {
+  /** 드라이브 비공개 성경(개역개정·표준새번역·현대어성경) — 사역서재_찾기/웹앱/ 폴더.
+   *  설정 파일(사역서재_설정.json)의 ID(예: bibleKrvId·bibleModernId·bibleRnksvId)가 있으면 그 ID로 바로 받고,
+   *  없거나 낡았으면 이름(개역개정.json…)으로 찾는다. 본문은 저장소에 절대 넣지 않는다. */
+  function bibleFile(settingsIdKey, fileName) {
+    function byId(id) {
+      return drive('/files/' + encodeURIComponent(id), { alt: 'media', supportsAllDrives: true })
+        .then(function (r) { return r.text(); });
+    }
     return appSettings().then(function (st) {
-      if (st && st.bibleKrvId) {
-        return drive('/files/' + encodeURIComponent(st.bibleKrvId), { alt: 'media', supportsAllDrives: true })
-          .then(function (r) { return r.text(); })
-          .catch(function (e) {
-            if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e;
-            delete ids[CONF.FILES.bibleKrv]; LSset(ID_KEY, ids);
-            return getText(CONF.FILES.bibleKrv, true);
-          });
+      if (st && st[settingsIdKey]) {
+        return byId(st[settingsIdKey]).catch(function (e) {
+          if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e;
+          delete ids[fileName]; LSset(ID_KEY, ids);
+          return getText(fileName, true);
+        });
       }
-      return getText(CONF.FILES.bibleKrv);
+      return getText(fileName);
     }).then(function (t) { return JSON.parse(t); });
   }
+  function bibleKrv() { return bibleFile('bibleKrvId', CONF.FILES.bibleKrv); }
+  function bibleModern() { return bibleFile('bibleModernId', CONF.FILES.bibleModern); }
+  function bibleRnksv() { return bibleFile('bibleRnksvId', CONF.FILES.bibleRnksv); }
 
   // ── 책 본문 ────────────────────────────────────────────────
   var PAGE_RE = /---\s*\[p\.(\d+)\]\s*---/g;
@@ -361,13 +373,16 @@
 
     aiRun: function (kind, passage) { return S.AI.run(kind, passage); },
     aiFollow: function (passage, q, prev) { return S.AI.follow(passage, q, prev); },
-    bibleKrv: function () { return bibleKrv(); }
+    bibleKrv: function () { return bibleKrv(); },
+    bibleModern: function () { return bibleModern(); },
+    bibleRnksv: function () { return bibleRnksv(); }
   };
 
   S.API = API;
   S.Data = {
     books: books, songs: songs, bookPages: bookPages, bookMeta: bookMeta,
     checklist: checklistText, appSettings: appSettings, findId: findId, getText: getText,
-    pdfInfo: pdfInfo, pdfRange: pdfRange, bibleKrv: bibleKrv
+    pdfInfo: pdfInfo, pdfRange: pdfRange, bibleKrv: bibleKrv,
+    bibleModern: bibleModern, bibleRnksv: bibleRnksv
   };
 })();

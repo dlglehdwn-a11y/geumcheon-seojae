@@ -1,6 +1,8 @@
-/* 금천 사역서재 — 📖 성경·원어 탭 (v20)
- *  - 성경 본문: 개역개정(동주 님 드라이브 비공개 파일, 로그인 후 최우선) / 개역한글(공개, 내장)
+/* 금천 사역서재 — 📖 성경·원어 탭 (v21)
+ *  - 성경 본문 역본 4종: 개역개정(기본 최우선) · 표준새번역 · 현대어성경 — 드라이브 비공개 / 개역한글 — 내장(공개 도메인)
+ *  - 상단 역본 배지 → 역본 선택(4종 자유 전환). 기본 최우선은 개역개정.
  *  - 절 클릭: 선택 하이라이트 + 컴팩트 하단 액션 시트(형광펜 6색·지우개 / 북마크·복사·노트 / 역본비교·원어사전·취소)
+ *  - 역본비교: 개역개정 · 표준새번역 · 현대어성경 · 개역한글을 한 화면에 비교·복사(불러온 역본만 본문, 나머지는 상태 안내)
  *  - 절 원어 분해: STEPBible TAHOT(히브리어 구약)·TAGNT(헬라어 신약) — CC BY 4.0
  *  - 스트롱 원어사전: OpenScriptures Strong's(CC BY-SA) + STEPBible(CC BY 4.0) + 한국어 뜻·한글 음역
  *  - 목차 검색: 책(3열) · 장 · 절 + 초성 키패드
@@ -33,13 +35,25 @@
   }
   function isHat(s) { return /^[ㄱ-ㅎ]+$/.test(s); }
 
+  // ── 역본 4종 ──────────────────────────────────────────────
+  //  gkj(개역개정·기본 최우선) · rnksv(표준새번역) · modern(현대어성경) — 드라이브 비공개(로그인 후)
+  //  krv(개역한글) — 앱에 내장(공개 도메인)
+  var VER_ORDER = ['gkj', 'rnksv', 'modern', 'krv'];
+  var VERS = {
+    gkj:    { label: '개역개정',   note: '드라이브 · 최우선', api: 'bibleKrv',    short: '개역개정' },
+    rnksv:  { label: '표준새번역', note: '드라이브 · 비공개', api: 'bibleRnksv',  short: '표준새번역' },
+    modern: { label: '현대어성경', note: '드라이브 · 비공개', api: 'bibleModern', short: '현대어성경' },
+    krv:    { label: '개역한글',   note: '내장 · 공개 도메인', api: null,          short: '개역한글' }
+  };
+  function newVerState() { return { state: 'idle', data: null, p: null }; }
+
   var B = {
     meta: null, metaP: null,
     strong: null, smap: null, strongP: null, sidx: null,
     morph: null, morphP: null,
-    gkj: null, gkjState: 'idle', gkjP: null,
+    vs: { gkj: newVerState(), rnksv: newVerState(), modern: newVerState() },
     book: LSget('bib.book', 'Act'), ch: +LSget('bib.ch', 1) || 1,
-    ver: LSget('bib.ver', 'gkj'),
+    ver: (function () { var v = LSget('bib.ver', 'gkj'); return VERS[v] ? v : 'gkj'; })(),
     q: '', results: null,
     cache: {},               // code -> {orig, krv, origP, krvP}
     bm: LSget('bibbm', {}) || {},
@@ -182,47 +196,66 @@
     }
     return null;
   }
-  function tryGkj() {
-    if (B.gkjState === 'ok') return Promise.resolve();
-    if (B.gkjState === 'loading' && B.gkjP) return B.gkjP;
+  // ── 드라이브 역본 불러오기 (개역개정·표준새번역·현대어성경) ──
+  function tryVer(v) {
+    if (v === 'krv') return Promise.resolve();
+    var s = B.vs[v]; if (!s) return Promise.resolve();
+    if (s.state === 'ok') return Promise.resolve();
+    if (s.state === 'loading' && s.p) return s.p;
     var authed = !!(S.Auth && S.Auth.valid && S.Auth.valid());
-    if (!authed) { B.gkjState = 'none'; return Promise.resolve(); }
-    B.gkjState = 'loading';
-    B.gkjP = Promise.resolve().then(function () {
-      if (!(S.API && S.API.bibleKrv)) throw new Error('no api');
-      return S.API.bibleKrv();
+    if (!authed) { s.state = 'none'; return Promise.resolve(); }
+    s.state = 'loading';
+    s.p = Promise.resolve().then(function () {
+      var fn = S.API && S.API[VERS[v].api];
+      if (!fn) throw new Error('no api');
+      return fn();
     }).then(function (obj) {
-      B.gkj = normalizeGkj(obj);
-      B.gkjState = B.gkj ? 'ok' : 'none';
-    }).catch(function () { B.gkjState = 'none'; });
-    return B.gkjP;
+      var norm = normalizeGkj(obj);
+      s.data = norm;
+      s.state = norm ? 'ok' : 'none';
+    }).catch(function () { s.data = null; s.state = 'none'; });
+    return s.p;
+  }
+  function verData(v) { var s = B.vs[v]; return (s && s.state === 'ok') ? s.data : null; }
+  function verBook(code) {
+    var v = effVer(); if (v === 'krv') return null;
+    var d = verData(v);
+    return (d && d.books) ? d.books[code] : null;
   }
   function effVer() {
-    if (B.ver !== 'krv' && B.gkjState === 'ok' && B.gkj && B.gkj.books && B.gkj.books[B.book]) return 'gkj';
+    // 골라 둔 역본이 준비됐으면 그것, 아니면 개역개정(최우선), 그래도 없으면 개역한글
+    if (B.ver !== 'krv') {
+      var s = B.vs[B.ver];
+      if (s && s.state === 'ok' && s.data && s.data.books && s.data.books[B.book]) return B.ver;
+      var g = B.vs.gkj;
+      if (g && g.state === 'ok' && g.data && g.data.books && g.data.books[B.book]) return 'gkj';
+    }
     return 'krv';
   }
-  function gkjBook(code) { return (B.gkjState === 'ok' && B.gkj && B.gkj.books) ? B.gkj.books[code] : null; }
+  function verLabel(v) { return (VERS[v] || VERS.krv).label; }
 
   function chapterArr(code, ch) {
-    if (effVer() === 'gkj') { var g = gkjBook(code); if (g && g.c[ch - 1]) return g.c[ch - 1]; }
+    if (effVer() !== 'krv') { var g = verBook(code); if (g && g.c[ch - 1]) return g.c[ch - 1]; }
     var c = B.cache[code]; if (c && c.krv && c.krv.c[ch - 1]) return c.krv.c[ch - 1];
     return null;
   }
   function chapterCount(code) {
-    if (B.gkjState === 'ok' && gkjBook(code)) return gkjBook(code).c.length;
+    var g = effVer() !== 'krv' ? verBook(code) : null;
+    if (g) return g.c.length;
     if (B.meta && B.meta.krv && B.meta.krv[code]) return B.meta.krv[code].length;
     var b = bookOf(code); return b ? b.chs.length : 0;
   }
   function verseCount(code, ch) {
-    var g = gkjBook(code);
-    if (effVer() === 'gkj' && g && g.c[ch - 1]) return g.c[ch - 1].length;
-    if (g) return g.c[ch - 1] ? g.c[ch - 1].length : 0;   // TOC는 현재 본문 판본 기준
+    // 목차·절 이동은 지금 눈에 띄는 판본 기준
+    var g = effVer() !== 'krv' ? verBook(code) : null;
+    if (g) return g.c[ch - 1] ? g.c[ch - 1].length : 0;
     if (B.meta && B.meta.krv && B.meta.krv[code]) return B.meta.krv[code][ch - 1] || 0;
     var b = bookOf(code); return b ? (b.chs[ch - 1] || 0) : 0;
   }
   function spanStart(code, ch, v) {
-    if (effVer() !== 'gkj' || !B.gkj.span) return 0;
-    var s = B.gkj.span[code] && B.gkj.span[code][ch]; if (!s) return 0;
+    var vv = effVer(); if (vv === 'krv') return 0;
+    var d = verData(vv); if (!d || !d.span) return 0;
+    var s = d.span[code] && d.span[code][ch]; if (!s) return 0;
     var ks = Object.keys(s);
     for (var i = 0; i < ks.length; i++) { var st = +ks[i], en = +s[ks[i]]; if (st < v && v <= en) return st; }
     return 0;
@@ -247,15 +280,66 @@
     $('#bibNextCh').disabled = B.ch >= cc;
     renderVerBar();
   }
+  function verNoteText() {
+    var ev = effVer();
+    if (B.ver !== 'krv') {
+      var st = B.vs[B.ver].state;
+      if (st === 'loading') return verLabel(B.ver) + ' 불러오는 중…';
+      if (st === 'idle' && !(S.Auth && S.Auth.valid && S.Auth.valid())) return '로그인 후 드라이브에서 불러옵니다 · 눌러서 역본 선택';
+      if (st === 'none' && ev !== B.ver) return verLabel(B.ver) + '을 불러오지 못해 ' + verLabel(ev) + '으로 보는 중';
+    }
+    return VERS[ev].note;
+  }
   function renderVerBar() {
     var vb = $('#bibVerBtn'); if (!vb) return;
     var ev = effVer();
-    vb.textContent = ev === 'gkj' ? '개역개정' : '개역한글';
-    vb.classList.toggle('krv', ev !== 'gkj');
+    vb.textContent = VERS[ev].label + ' ▾';
+    vb.classList.toggle('krv', ev === 'krv');
+    vb.classList.toggle('alt', ev === 'rnksv' || ev === 'modern');
     var note = $('#bibVerNote');
-    if (B.gkjState === 'ok') note.textContent = ev === 'gkj' ? '드라이브 · 최우선' : '내장 · 공개 도메인';
-    else if (B.gkjState === 'loading') note.textContent = '개역개정 불러오는 중…';
-    else note.textContent = '개역개정은 로그인 후 드라이브에서 · 눌러서 설명';
+    if (note) note.textContent = verNoteText();
+    renderVerMenu();
+  }
+  // ── 역본 선택 메뉴 (v21) ──
+  function renderVerMenu() {
+    var box = $('#bibVerMenu'); if (!box) return;
+    var ev = effVer();
+    $$('#bibVerMenu .vopt').forEach(function (b) {
+      var v = b.dataset.v;
+      var st = v === 'krv' ? 'ok' : B.vs[v].state;
+      b.classList.toggle('on', v === ev);
+      b.setAttribute('aria-checked', v === ev ? 'true' : 'false');
+      var sub = b.querySelector('.sub');
+      if (sub) sub.textContent = (st === 'loading') ? '불러오는 중…' : VERS[v].note;
+    });
+  }
+  function openVerMenu() {
+    var m = $('#bibVerMenu'); if (!m || !m.hidden) return;
+    renderVerMenu(); m.hidden = false; navPushLayer('vver');
+  }
+  function closeVerMenu() { var m = $('#bibVerMenu'); if (m && !m.hidden) navCloseLayer('vver'); }
+  function hideVerMenu() { var m = $('#bibVerMenu'); if (m) m.hidden = true; }
+  function chooseVer(v) {
+    if (!VERS[v]) return;
+    if (v === 'krv') {
+      B.ver = 'krv'; LSset('bib.ver', 'krv'); closeVerMenu(); renderAll(); toast('개역한글로 봅니다'); return;
+    }
+    if (B.vs[v].state === 'none') {
+      if (S.Auth && S.Auth.valid && S.Auth.valid()) B.vs[v].state = 'idle';
+      else { toast(VERS[v].label + '은 구글 로그인 후 드라이브에서 불러옵니다'); return; }
+    }
+    if (B.vs[v].state !== 'ok' && !(S.Auth && S.Auth.valid && S.Auth.valid())) {
+      toast(VERS[v].label + '은 구글 로그인 후 드라이브에서 불러옵니다'); return;
+    }
+    B.ver = v; LSset('bib.ver', v); closeVerMenu(); renderAll();
+    if (B.vs[v].state !== 'ok') {
+      tryVer(v).then(function () {
+        renderAll();
+        toast(B.vs[v].state === 'ok' ? (VERS[v].label + '으로 봅니다') : (VERS[v].label + '을 불러오지 못했습니다'));
+      });
+    } else {
+      toast(VERS[v].label + '으로 봅니다');
+    }
   }
   function renderHint() {
     var items = [['G26', '아가페'], ['H2617', '헤세드'], ['G5485', '은혜'], ['G4102', '믿음'], ['H1285', '언약'], ['G40', '거룩'], ['G3056', '로고스'], ['H430', '엘로힘']];
@@ -315,6 +399,14 @@
     var n = Object.keys(B.bm).length;
     var el = $('#bibBmCount'); if (el) el.textContent = n;
   }
+  function loadCurrentVer() {
+    // 로그인돼 있으면 지금 골라 둔 역본(기본 개역개정)을 불러온다. 로그인 전 'none' 이였던 것은 다시 시도.
+    if (!(S.Auth && S.Auth.valid && S.Auth.valid())) return;
+    var v = B.ver === 'krv' ? null : B.ver;
+    if (!v) return;
+    if (B.vs[v].state === 'none') B.vs[v].state = 'idle';
+    if (B.vs[v].state !== 'ok') tryVer(v).then(function () { renderAll(); });
+  }
   function open() {
     if (!B.started) {
       B.started = true;
@@ -327,10 +419,10 @@
       });
       ensureStrong().catch(function () {});
       ensureMorph().catch(function () {});
-      if (B.gkjState !== 'ok') tryGkj().then(function () { renderAll(); });
+      loadCurrentVer();
     } else {
       renderAll();
-      if (B.gkjState === 'none' && S.Auth && S.Auth.valid && S.Auth.valid()) { B.gkjState = 'idle'; tryGkj().then(function () { renderAll(); }); }
+      loadCurrentVer();
     }
   }
   function gotoChapter(ch) {
@@ -587,7 +679,7 @@
   function verseCopyPlainText(code, ch, v) {
     var b = bookOf(code);
     var vt = verseTextFor(code, ch, v);
-    return '[' + (b ? b.ko : code) + ' ' + ch + ':' + v + ' · ' + (effVer() === 'gkj' ? '개역개정' : '개역한글') + ']\n' + (vt.text || '');
+    return '[' + (b ? b.ko : code) + ' ' + ch + ':' + v + ' · ' + verLabel(effVer()) + ']\n' + (vt.text || '');
   }
   // ── 노트 ──
   function openNoteDialog() {
@@ -616,18 +708,22 @@
     if (B.book === NOTE.code && B.ch === NOTE.ch) renderVerses();
     paintAct();
   }
-  // ── 역본비교 ──
-  function gkjVerseInfo(code, ch, v) {
-    var g = gkjBook(code);
-    if (!g || !g.c || !g.c[ch - 1]) return { ok: false };
+  // ── 역본비교 (v21: 개역개정 · 표준새번역 · 현대어성경 · 개역한글) ──
+  var CMP_ID = { gkj: 'cmpGkj', rnksv: 'cmpRnksv', modern: 'cmpModern', krv: 'cmpKrv' };
+  function verVerseInfo(vkey, code, ch, v) {
+    if (vkey === 'krv') return { ok: true, text: krvVerseText(code, ch, v) };
+    var st = B.vs[vkey];
+    if (!st || st.state !== 'ok' || !st.data || !st.data.books) return { ok: false, state: st ? st.state : 'none' };
+    var g = st.data.books[code];
+    if (!g || !g.c || !g.c[ch - 1]) return { ok: true, text: null };
     var arr = g.c[ch - 1], t = arr[v - 1];
     if (t != null) return { ok: true, text: String(t) };
-    var s = B.gkj && B.gkj.span && B.gkj.span[code] && B.gkj.span[code][ch];
+    var s = st.data.span && st.data.span[code] && st.data.span[code][ch];
     if (s) {
       var ks = Object.keys(s);
       for (var i = 0; i < ks.length; i++) {
-        var st = +ks[i], en = +s[ks[i]];
-        if (st < v && v <= en) return { ok: true, text: String(arr[st - 1] || ''), merged: st + '–' + en };
+        var stv = +ks[i], en = +s[ks[i]];
+        if (stv < v && v <= en) return { ok: true, text: String(arr[stv - 1] || ''), merged: stv + '–' + en };
       }
     }
     return { ok: true, text: null };
@@ -638,45 +734,95 @@
     if (!arr) return null;
     return arr[v - 1] == null ? null : String(arr[v - 1]);
   }
+  function cmpMaxVerse(code, ch) {
+    // 역본마다 절 수가 다른 곳(현대어성경 창세기 15장 등)도 있으니 불러온 역본들의 가장 긴 장을 기준으로 넘긴다
+    var mx = 0;
+    if (B.meta && B.meta.krv && B.meta.krv[code]) mx = Math.max(mx, B.meta.krv[code][ch - 1] || 0);
+    ['gkj', 'rnksv', 'modern'].forEach(function (vk) {
+      var d = verData(vk); var g = d && d.books && d.books[code];
+      if (g && g.c && g.c[ch - 1]) mx = Math.max(mx, g.c[ch - 1].length);
+    });
+    var c = B.cache[code]; if (c && c.krv && c.krv.c && c.krv.c[ch - 1]) mx = Math.max(mx, c.krv.c[ch - 1].length);
+    return mx || CMP.v;
+  }
   function renderCmp() {
     var b = bookOf(CMP.code); if (!b) return;
+    var mx = cmpMaxVerse(CMP.code, CMP.ch);
     $('#cmpRef').textContent = b.ko + ' ' + CMP.ch + '장 ' + CMP.v + '절';
+    var sub = $('#cmpNavSub'); if (sub) sub.textContent = CMP.v + ' / ' + mx;
+    var pv = $('#cmpPrev'), nx = $('#cmpNext'), pvn = $('#cmpPrevN'), nxn = $('#cmpNextN');
+    if (pv) pv.disabled = CMP.v <= 1;
+    if (nx) nx.disabled = CMP.v >= mx;
+    if (pvn) pvn.textContent = CMP.v > 1 ? String(CMP.v - 1) : '';
+    if (nxn) nxn.textContent = CMP.v < mx ? String(CMP.v + 1) : '';
     var cols = $('#cmpCols'); if (!cols) return;
-    var krv = krvVerseText(CMP.code, CMP.ch, CMP.v);
-    var krvHtml = krv != null ? esc(krv) : '<span style="color:var(--ink3)">(이 절은 개역한글 본문이 없습니다)</span>';
-    var gHtml;
-    if (B.gkjState === 'ok') {
-      var gi = gkjVerseInfo(CMP.code, CMP.ch, CMP.v);
-      if (gi.ok && gi.text != null) gHtml = esc(gi.text) + (gi.merged ? '<div class="cmp-sub">' + esc(gi.merged) + '절로 이어진 본문</div>' : '');
-      else if (gi.ok) gHtml = '<span style="color:var(--ink3)">(이 절은 개역개정 본문이 없습니다)</span>';
-      else gHtml = '<span style="color:var(--ink3)">(이 책의 개역개정 본문이 없습니다)</span>';
-    } else if (B.gkjState === 'loading' || B.gkjState === 'idle') {
-      gHtml = '<span style="color:var(--ink3)">개역개정을 불러오는 중…</span>';
-    } else {
-      gHtml = '<span style="color:var(--ink3)">개역개정은 구글 로그인 후 드라이브의 비공개 본문에서 불러옵니다.</span>';
+    var loggedIn = !!(S.Auth && S.Auth.valid && S.Auth.valid());
+    var html = '';
+    VER_ORDER.forEach(function (vk) {
+      var info = VERS[vk], body;
+      var r = verVerseInfo(vk, CMP.code, CMP.ch, CMP.v);
+      if (vk === 'krv') {
+        body = r.text != null ? esc(r.text) : '<span class="cmp-miss">(이 절은 개역한글 본문이 없습니다)</span>';
+      } else if (!r.ok) {
+        if (r.state === 'loading' || r.state === 'idle') body = '<span class="cmp-miss">' + esc(info.label) + '을 불러오는 중…</span>';
+        else if (loggedIn) body = '<span class="cmp-miss">' + esc(info.label) + ' 본문을 드라이브에서 불러오지 못했습니다.</span>';
+        else body = '<span class="cmp-miss">' + esc(info.label) + '은 구글 로그인 후 드라이브의 비공개 본문에서 불러옵니다.</span>';
+      } else if (r.text != null) {
+        body = esc(r.text) + (r.merged ? '<div class="cmp-sub">' + esc(r.merged) + '절로 이어진 본문</div>' : '');
+      } else {
+        body = '<span class="cmp-miss">(이 절은 ' + esc(info.label) + ' 본문이 없습니다)</span>';
+      }
+      html += '<div class="cmp-card ' + vk + '"><span class="cmp-lab">' + esc(info.label) + '</span>' +
+        '<div class="cmp-line"><span class="cmp-vn">' + CMP.v + '</span>' +
+        '<div class="cmp-txt" id="' + CMP_ID[vk] + '">' + body + '</div></div></div>';
+    });
+    cols.innerHTML = html;
+  }
+  // 역본비교 창을 닫지 않고 앞뒤 절을 넘긴다 — 액션 시트·본문 선택 하이라이트도 함께 올린다
+  function cmpStep(d) {
+    if (!CMP.code) return;
+    var mx = cmpMaxVerse(CMP.code, CMP.ch);
+    var nv = CMP.v + d;
+    if (nv < 1 || nv > mx) return;
+    CMP.v = nv;
+    if (ACT.open) {
+      ACT.v = nv; NOTE.v = nv;
+      var b = bookOf(ACT.code);
+      if (b) $('#actTitle').textContent = b.ko + ' ' + ACT.ch + '장 ' + nv + '절';
+      if (B.book === ACT.code && B.ch === ACT.ch) {
+        $$('#bibVerses .vrow.sel').forEach(function (el) { el.classList.remove('sel'); });
+        var row = $('#bibVerses .vrow[data-v="' + nv + '"]');
+        if (row) { row.classList.add('sel'); try { row.scrollIntoView({ block: 'center' }); } catch (e) {} }
+      }
+      paintAct();
     }
-    cols.innerHTML =
-      '<div class="cmp-card gkj"><span class="cmp-lab">개역개정</span><div class="cmp-txt" id="cmpGkj">' + gHtml + '</div></div>' +
-      '<div class="cmp-card krv"><span class="cmp-lab">개역한글</span><div class="cmp-txt" id="cmpKrv">' + krvHtml + '</div></div>';
+    renderCmp();
+    var cols = $('#cmpCols'); if (cols) cols.scrollTop = 0;
   }
   function openCmp() {
     if (!ACT.open) return;
     CMP.code = ACT.code; CMP.ch = ACT.ch; CMP.v = ACT.v;
     $('#bibCmp').hidden = false;
     navPushLayer('vcmp');
-    if (B.gkjState === 'none' && S.Auth && S.Auth.valid && S.Auth.valid()) B.gkjState = 'idle';
-    if (B.gkjState !== 'ok') tryGkj().then(function () { if (!$('#bibCmp').hidden) renderCmp(); });
-    loadBook(CMP.code).catch(function () {}).then(function () { if (!$('#bibCmp').hidden) renderCmp(); });
     renderCmp();
+    // 불러오지 않은 드라이브 역본은 이 화면을 열 때 함께 불러온다
+    if (S.Auth && S.Auth.valid && S.Auth.valid()) {
+      VER_ORDER.forEach(function (vk) {
+        if (vk === 'krv') return;
+        if (B.vs[vk].state === 'none') B.vs[vk].state = 'idle';
+        if (B.vs[vk].state !== 'ok') tryVer(vk).then(function () { if (!$('#bibCmp').hidden) renderCmp(); });
+      });
+    }
+    loadBook(CMP.code).catch(function () {}).then(function () { if (!$('#bibCmp').hidden) renderCmp(); });
   }
   function hideCmp() { var el = $('#bibCmp'); if (el) el.hidden = true; }
   function cmpCopyText() {
     var b = bookOf(CMP.code);
-    var gi = (B.gkjState === 'ok') ? gkjVerseInfo(CMP.code, CMP.ch, CMP.v) : { ok: false };
-    var krv = krvVerseText(CMP.code, CMP.ch, CMP.v);
     var lines = ['[' + (b ? b.ko : CMP.code) + ' ' + CMP.ch + ':' + CMP.v + ' · 역본비교]'];
-    if (gi.ok && gi.text != null) lines.push('개역개정: ' + gi.text);
-    if (krv != null) lines.push('개역한글: ' + krv);
+    VER_ORDER.forEach(function (vk) {
+      var r = verVerseInfo(vk, CMP.code, CMP.ch, CMP.v);
+      if (r.ok && r.text != null) lines.push(VERS[vk].label + ': ' + r.text + (r.merged ? ' (' + r.merged + '절로 이어진 본문)' : ''));
+    });
     return lines.join('\n');
   }
 
@@ -831,7 +977,7 @@
   function verseCopyText() {
     var b = bookOf(VS.code);
     var vt = verseTextFor(VS.code, VS.ch, VS.v);
-    var lines = ['[' + (b ? b.ko : VS.code) + ' ' + VS.ch + ':' + VS.v + ' · ' + (effVer() === 'gkj' ? '개역개정' : '개역한글') + ']'];
+    var lines = ['[' + (b ? b.ko : VS.code) + ' ' + VS.ch + ':' + VS.v + ' · ' + verLabel(effVer()) + ']'];
     lines.push(vt.text || '');
     lines.push('');
     lines.push('〈원어 분해〉');
@@ -907,6 +1053,7 @@
     else if (l === 'vact') hideAct();
     else if (l === 'vnote') hideNoteDialog();
     else if (l === 'vcmp') hideCmp();
+    else if (l === 'vver') hideVerMenu();
     else if (l === 'vsheet') $('#bibSheet').hidden = true;
     else if (l === 'sdetail') $('#bibDetail').hidden = true;
   }
@@ -952,17 +1099,14 @@
     $('#bibPick').onclick = tocOpen;
     $('#bibPrevCh').onclick = function () { gotoChapter(B.ch - 1); };
     $('#bibNextCh').onclick = function () { gotoChapter(B.ch + 1); };
+    // 역본 배지 → 역본 선택 메뉴 (v21: 개역개정·표준새번역·현대어성경·개역한글)
     $('#bibVerBtn').onclick = function () {
-      if (B.gkjState !== 'ok') {
-        if (B.gkjState === 'loading') toast('개역개정을 불러오는 중입니다');
-        else toast('개역개정은 구글 로그인 후 드라이브의 개역개정.json에서 불러옵니다');
-        return;
-      }
-      B.ver = (effVer() === 'gkj') ? 'krv' : 'gkj';
-      LSset('bib.ver', B.ver);
-      renderAll();
-      toast(B.ver === 'gkj' ? '개역개정으로 봅니다' : '개역한글로 봅니다');
+      if ($('#bibVerMenu').hidden) openVerMenu(); else closeVerMenu();
     };
+    $$('#bibVerMenu .vopt').forEach(function (b) {
+      b.onclick = function () { chooseVer(b.dataset.v); };
+    });
+    $('#bibVerMenuClose').onclick = function () { closeVerMenu(); };
     $('#bibBmBtn').onclick = function () {
       var p = $('#bibBmPanel');
       p.hidden = !p.hidden;
@@ -1042,9 +1186,10 @@
     $('#noteCancel').onclick = function () { navCloseLayer('vnote'); };
     $('#bibNote').onclick = function (e) { if (e.target === this) navCloseLayer('vnote'); };
 
-    // 역본비교 시트
+    // 역본비교 시트 (v21 — 절 이동 바·모두복사)
     $('#cmpClose').onclick = function () { navCloseLayer('vcmp'); };
-    $('#cmpCloseB').onclick = function () { navCloseLayer('vcmp'); };
+    $('#cmpPrev').onclick = function () { cmpStep(-1); };
+    $('#cmpNext').onclick = function () { cmpStep(1); };
     $('#cmpCopy').onclick = function () { copyText(cmpCopyText()); };
     $('#bibCmp').onclick = function (e) { if (e.target === this) navCloseLayer('vcmp'); };
 
@@ -1069,10 +1214,13 @@
     _forceCloseCmp: function () { forceClose('vcmp'); },
     _forceCloseSheet: function () { forceClose('vsheet'); },
     _forceCloseDetail: function () { forceClose('sdetail'); },
+    _forceCloseVer: function () { hideVerMenu(); },
+    setVer: function (v) { chooseVer(v); },
     state: function () {
-      return { book: B.book, ch: B.ch, ver: effVer(), gkj: B.gkjState, strong: !!B.strong, morph: !!B.morph,
+      return { book: B.book, ch: B.ch, ver: effVer(), verWant: B.ver, gkj: B.vs.gkj.state, rnksv: B.vs.rnksv.state, modern: B.vs.modern.state,
+        vmenu: !$('#bibVerMenu').hidden, strong: !!B.strong, morph: !!B.morph,
         q: B.q, act: !$('#bibAct').hidden, actV: ACT.v, actTitle: $('#actTitle') ? $('#actTitle').textContent : '',
-        cmp: !$('#bibCmp').hidden, noteDlg: !$('#bibNote').hidden,
+        cmp: !$('#bibCmp').hidden, cmpV: CMP.v, noteDlg: !$('#bibNote').hidden,
         hl: Object.keys(B.hl).length, notes: Object.keys(B.notes).length,
         sheet: !$('#bibSheet').hidden, vs: VS.v, sel: VS.sel, detail: !$('#bibDetail').hidden, sd: SD.id,
         toc: !$('#bibToc').hidden, bm: Object.keys(B.bm).length };
