@@ -1,5 +1,6 @@
-/* 금천 사역서재 — 📖 성경·원어 탭 (v19)
+/* 금천 사역서재 — 📖 성경·원어 탭 (v20)
  *  - 성경 본문: 개역개정(동주 님 드라이브 비공개 파일, 로그인 후 최우선) / 개역한글(공개, 내장)
+ *  - 절 클릭: 선택 하이라이트 + 컴팩트 하단 액션 시트(형광펜 6색·지우개 / 북마크·복사·노트 / 역본비교·원어사전·취소)
  *  - 절 원어 분해: STEPBible TAHOT(히브리어 구약)·TAGNT(헬라어 신약) — CC BY 4.0
  *  - 스트롱 원어사전: OpenScriptures Strong's(CC BY-SA) + STEPBible(CC BY 4.0) + 한국어 뜻·한글 음역
  *  - 목차 검색: 책(3열) · 장 · 절 + 초성 키패드
@@ -42,11 +43,17 @@
     q: '', results: null,
     cache: {},               // code -> {orig, krv, origP, krvP}
     bm: LSget('bibbm', {}) || {},
+    hl: LSget('bibhl', {}) || {},       // code ch:v -> 색 이름(pink…purple)
+    notes: LSget('bibnote', {}) || {},  // code ch:v -> 메모 글
     started: false
   };
   var VS = { code: '', ch: 1, v: 1, sel: 0, all: [], tcount: 0 };
   var SD = { id: '' };
   var T = { book: '', ch: 1, filter: '' };
+  var ACT = { code: '', ch: 1, v: 1, open: false };
+  var CMP = { code: '', ch: 1, v: 1 };
+  var NOTE = { code: '', ch: 1, v: 1 };
+  var HL_KO = { pink: '분홍', orange: '주황', yellow: '노랑', green: '초록', blue: '파랑', purple: '보라' };
 
   function fetchJSON(url) {
     return fetch(url, { cache: 'no-cache' }).then(function (r) {
@@ -259,6 +266,20 @@
       b.onclick = function () { $('#bibQ').value = b.dataset.q; B.q = b.dataset.q; $('#bibQX').hidden = false; renderSearchUI(); };
     });
   }
+  function verseRowClass(code, ch, v, dim) {
+    var k = bmKey(code, ch, v);
+    var cls = 'vrow' + (dim ? ' dim' : '');
+    if (B.hl[k]) cls += ' hl-' + B.hl[k];
+    if (ACT.open && ACT.code === code && ACT.ch === ch && ACT.v === v) cls += ' sel';
+    return cls;
+  }
+  function verseFlagsHtml(code, ch, v) {
+    var k = bmKey(code, ch, v);
+    var out = '';
+    if (B.bm[k]) out += '<span class="vf bm" title="북마크">★</span>';
+    if (B.notes[k] && String(B.notes[k]).trim()) out += '<span class="vf note" title="노트">✎</span>';
+    return out ? '<span class="vflags">' + out + '</span>' : '';
+  }
   function renderVerses() {
     var arr = chapterArr(B.book, B.ch);
     var box = $('#bibVerses');
@@ -272,14 +293,14 @@
       if (t == null) {
         var sp = spanStart(B.book, B.ch, v);
         var msg = sp ? (sp + '절과 이어진 본문') : '이 절은 이 판본에 없습니다';
-        html += '<button class="vrow dim" data-v="' + v + '"><span class="vn">' + v + '</span><span class="vt">— ' + esc(msg) + ' —</span></button>';
+        html += '<button class="' + verseRowClass(B.book, B.ch, v, true) + '" data-v="' + v + '"><span class="vn">' + v + '</span><span class="vt">— ' + esc(msg) + ' —</span>' + verseFlagsHtml(B.book, B.ch, v) + '</button>';
       } else {
-        html += '<button class="vrow" data-v="' + v + '"><span class="vn">' + v + '</span><span class="vt">' + esc(t) + '</span></button>';
+        html += '<button class="' + verseRowClass(B.book, B.ch, v, false) + '" data-v="' + v + '"><span class="vn">' + v + '</span><span class="vt">' + esc(t) + '</span>' + verseFlagsHtml(B.book, B.ch, v) + '</button>';
       }
     }
     box.innerHTML = html || '<div class="bib-empty">본문이 없습니다.</div>';
     $$('#bibVerses .vrow').forEach(function (el) {
-      el.onclick = function () { openVerse(B.book, B.ch, +el.dataset.v); };
+      el.onclick = function () { openAct(B.book, B.ch, +el.dataset.v); };
     });
   }
   function renderAll() {
@@ -486,6 +507,179 @@
     }, 60);
   }
 
+  // ══════════ 절 클릭 하단 액션 시트 (v20) ══════════
+  function openAct(code, ch, v, noPush) {
+    var b = bookOf(code); if (!b) return;
+    var wasOpen = ACT.open;
+    ACT.code = code; ACT.ch = ch; ACT.v = v; ACT.open = true;
+    NOTE.code = code; NOTE.ch = ch; NOTE.v = v;
+    $('#actTitle').textContent = b.ko + ' ' + ch + '장 ' + v + '절';
+    paintAct();
+    var sheet = $('#bibAct'), back = $('#bibActBack');
+    if (sheet) sheet.hidden = false;
+    if (back) back.hidden = false;
+    $$('#bibVerses .vrow.sel').forEach(function (el) { el.classList.remove('sel'); });
+    var row = (code === B.book && ch === B.ch) ? $('#bibVerses .vrow[data-v="' + v + '"]') : null;
+    if (row) row.classList.add('sel');
+    if (!wasOpen && !noPush) navPushLayer('vact');
+    if (row) setTimeout(function () { keepRowAboveSheet(row); }, 40);
+  }
+  function hideAct() {
+    ACT.open = false;
+    var sheet = $('#bibAct'); if (sheet) sheet.hidden = true;
+    var back = $('#bibActBack'); if (back) back.hidden = true;
+    $$('#bibVerses .vrow.sel').forEach(function (el) { el.classList.remove('sel'); });
+  }
+  function closeAct() { navCloseLayer('vact'); }
+  // 선택한 절이 하단 시트에 가리지 않게 화면을 살짝 올려 준다
+  function keepRowAboveSheet(row) {
+    if (!row || !ACT.open) return;
+    var sheet = $('#bibAct'); if (!sheet || sheet.hidden) return;
+    var r = row.getBoundingClientRect(), s = sheet.getBoundingClientRect();
+    if (!r.height || !s.height) return;
+    var overlap = r.bottom - (s.top - 10);
+    if (overlap > 0) {
+      try { window.scrollBy({ top: Math.min(overlap, 240), behavior: 'smooth' }); }
+      catch (e) { try { window.scrollBy(0, overlap); } catch (e2) {} }
+    }
+  }
+  function paintAct() {
+    if (!ACT.code) return;
+    var k = bmKey(ACT.code, ACT.ch, ACT.v);
+    var cur = B.hl[k] || '';
+    $$('#actHl .hldot[data-c]').forEach(function (bt) {
+      var c = bt.dataset.c;
+      var on = !!c && c === cur;
+      bt.classList.toggle('on', on);
+      bt.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var er = $('#actHl .hldot.er');
+    if (er) er.classList.toggle('dim', !cur);
+    var bm = $('#actBm');
+    if (bm) {
+      var onBm = isBm(ACT.code, ACT.ch, ACT.v);
+      bm.classList.toggle('on', onBm);
+      bm.setAttribute('aria-pressed', onBm ? 'true' : 'false');
+      var ic = bm.querySelector('.ic'); if (ic) ic.textContent = onBm ? '★' : '☆';
+      var lb = bm.querySelector('.lb'); if (lb) lb.textContent = onBm ? '북마크됨' : '북마크';
+    }
+    var nt = B.notes[k] && String(B.notes[k]).trim();
+    var nb = $('#actNote');
+    if (nb) {
+      nb.classList.toggle('on', !!nt);
+      nb.setAttribute('aria-pressed', nt ? 'true' : 'false');
+      var nl = nb.querySelector('.lb'); if (nl) nl.textContent = nt ? '노트 있음' : '노트';
+    }
+  }
+  function setHighlight(code, ch, v, color) {
+    var k = bmKey(code, ch, v);
+    if (!color) {
+      if (B.hl[k]) { delete B.hl[k]; toast('형광펜을 지웠습니다'); }
+      else toast('지울 형광펜이 없습니다');
+    } else {
+      B.hl[k] = color;
+      toast((HL_KO[color] || '') + ' 형광펜');
+    }
+    LSset('bibhl', B.hl);
+    if (B.book === code && B.ch === ch) renderVerses();
+    paintAct();
+  }
+  function verseCopyPlainText(code, ch, v) {
+    var b = bookOf(code);
+    var vt = verseTextFor(code, ch, v);
+    return '[' + (b ? b.ko : code) + ' ' + ch + ':' + v + ' · ' + (effVer() === 'gkj' ? '개역개정' : '개역한글') + ']\n' + (vt.text || '');
+  }
+  // ── 노트 ──
+  function openNoteDialog() {
+    if (!ACT.open) return;
+    NOTE.code = ACT.code; NOTE.ch = ACT.ch; NOTE.v = ACT.v;
+    var b = bookOf(NOTE.code);
+    var k = bmKey(NOTE.code, NOTE.ch, NOTE.v);
+    var cur = B.notes[k] || '';
+    $('#noteTitle').textContent = (b ? b.ko : NOTE.code) + ' ' + NOTE.ch + '장 ' + NOTE.v + '절 · 노트';
+    $('#noteText').value = cur;
+    $('#noteDel').hidden = !cur;
+    $('#bibNote').hidden = false;
+    navPushLayer('vnote');
+    setTimeout(function () { try { $('#noteText').focus(); } catch (e) {} }, 60);
+  }
+  function hideNoteDialog() {
+    var el = $('#bibNote'); if (el) el.hidden = true;
+  }
+  function saveNote(del) {
+    var k = bmKey(NOTE.code, NOTE.ch, NOTE.v);
+    var txt = del ? '' : String($('#noteText').value || '').replace(/\s+$/, '');
+    if (txt.trim()) { B.notes[k] = txt; toast('노트를 저장했습니다'); }
+    else { delete B.notes[k]; toast(del ? '노트를 지웠습니다' : '노트를 비웠습니다'); }
+    LSset('bibnote', B.notes);
+    navCloseLayer('vnote');
+    if (B.book === NOTE.code && B.ch === NOTE.ch) renderVerses();
+    paintAct();
+  }
+  // ── 역본비교 ──
+  function gkjVerseInfo(code, ch, v) {
+    var g = gkjBook(code);
+    if (!g || !g.c || !g.c[ch - 1]) return { ok: false };
+    var arr = g.c[ch - 1], t = arr[v - 1];
+    if (t != null) return { ok: true, text: String(t) };
+    var s = B.gkj && B.gkj.span && B.gkj.span[code] && B.gkj.span[code][ch];
+    if (s) {
+      var ks = Object.keys(s);
+      for (var i = 0; i < ks.length; i++) {
+        var st = +ks[i], en = +s[ks[i]];
+        if (st < v && v <= en) return { ok: true, text: String(arr[st - 1] || ''), merged: st + '–' + en };
+      }
+    }
+    return { ok: true, text: null };
+  }
+  function krvVerseText(code, ch, v) {
+    var c = B.cache[code];
+    var arr = c && c.krv && c.krv.c && c.krv.c[ch - 1];
+    if (!arr) return null;
+    return arr[v - 1] == null ? null : String(arr[v - 1]);
+  }
+  function renderCmp() {
+    var b = bookOf(CMP.code); if (!b) return;
+    $('#cmpRef').textContent = b.ko + ' ' + CMP.ch + '장 ' + CMP.v + '절';
+    var cols = $('#cmpCols'); if (!cols) return;
+    var krv = krvVerseText(CMP.code, CMP.ch, CMP.v);
+    var krvHtml = krv != null ? esc(krv) : '<span style="color:var(--ink3)">(이 절은 개역한글 본문이 없습니다)</span>';
+    var gHtml;
+    if (B.gkjState === 'ok') {
+      var gi = gkjVerseInfo(CMP.code, CMP.ch, CMP.v);
+      if (gi.ok && gi.text != null) gHtml = esc(gi.text) + (gi.merged ? '<div class="cmp-sub">' + esc(gi.merged) + '절로 이어진 본문</div>' : '');
+      else if (gi.ok) gHtml = '<span style="color:var(--ink3)">(이 절은 개역개정 본문이 없습니다)</span>';
+      else gHtml = '<span style="color:var(--ink3)">(이 책의 개역개정 본문이 없습니다)</span>';
+    } else if (B.gkjState === 'loading' || B.gkjState === 'idle') {
+      gHtml = '<span style="color:var(--ink3)">개역개정을 불러오는 중…</span>';
+    } else {
+      gHtml = '<span style="color:var(--ink3)">개역개정은 구글 로그인 후 드라이브의 비공개 본문에서 불러옵니다.</span>';
+    }
+    cols.innerHTML =
+      '<div class="cmp-card gkj"><span class="cmp-lab">개역개정</span><div class="cmp-txt" id="cmpGkj">' + gHtml + '</div></div>' +
+      '<div class="cmp-card krv"><span class="cmp-lab">개역한글</span><div class="cmp-txt" id="cmpKrv">' + krvHtml + '</div></div>';
+  }
+  function openCmp() {
+    if (!ACT.open) return;
+    CMP.code = ACT.code; CMP.ch = ACT.ch; CMP.v = ACT.v;
+    $('#bibCmp').hidden = false;
+    navPushLayer('vcmp');
+    if (B.gkjState === 'none' && S.Auth && S.Auth.valid && S.Auth.valid()) B.gkjState = 'idle';
+    if (B.gkjState !== 'ok') tryGkj().then(function () { if (!$('#bibCmp').hidden) renderCmp(); });
+    loadBook(CMP.code).catch(function () {}).then(function () { if (!$('#bibCmp').hidden) renderCmp(); });
+    renderCmp();
+  }
+  function hideCmp() { var el = $('#bibCmp'); if (el) el.hidden = true; }
+  function cmpCopyText() {
+    var b = bookOf(CMP.code);
+    var gi = (B.gkjState === 'ok') ? gkjVerseInfo(CMP.code, CMP.ch, CMP.v) : { ok: false };
+    var krv = krvVerseText(CMP.code, CMP.ch, CMP.v);
+    var lines = ['[' + (b ? b.ko : CMP.code) + ' ' + CMP.ch + ':' + CMP.v + ' · 역본비교]'];
+    if (gi.ok && gi.text != null) lines.push('개역개정: ' + gi.text);
+    if (krv != null) lines.push('개역한글: ' + krv);
+    return lines.join('\n');
+  }
+
   // ══════════ 절 원어 분해 시트 ══════════
   function shortKo(e) {
     if (!e) return '';
@@ -603,6 +797,17 @@
     if (nv < 1 || nv > vc) return;
     VS.v = nv; VS.sel = 0;
     renderSheet();
+    // 아래 액션 시트가 열려 있으면 선택 절도 함께 맞춘다
+    if (ACT.open) {
+      ACT.v = nv; NOTE.v = nv;
+      var b = bookOf(ACT.code);
+      if (b) $('#actTitle').textContent = b.ko + ' ' + ACT.ch + '장 ' + nv + '절';
+      if (B.book === ACT.code && B.ch === ACT.ch) {
+        $$('#bibVerses .vrow.sel').forEach(function (el) { el.classList.remove('sel'); });
+        var row = $('#bibVerses .vrow[data-v="' + nv + '"]'); if (row) row.classList.add('sel');
+      }
+      paintAct();
+    }
     var body = $('#vsBody'); if (body) body.scrollTop = 0;
   }
   function bmKey(code, ch, v) { return code + ' ' + ch + ':' + v; }
@@ -699,22 +904,25 @@
   }
   function forceClose(l) {
     if (l === 'biptoc') $('#bibToc').hidden = true;
+    else if (l === 'vact') hideAct();
+    else if (l === 'vnote') hideNoteDialog();
+    else if (l === 'vcmp') hideCmp();
     else if (l === 'vsheet') $('#bibSheet').hidden = true;
     else if (l === 'sdetail') $('#bibDetail').hidden = true;
   }
   function focusSearchFromOverlay() {
     var n = window.__seojae;
-    var closeAndFocus = function () {
-      if (n && n.navHas && n.navHas('vsheet')) { n.navClose('vsheet'); setTimeout(function () { focusInput(); }, 90); }
-      else focusInput();
-    };
-    if (n && n.navHas && n.navHas('sdetail')) { n.navClose('sdetail'); setTimeout(closeAndFocus, 90); }
-    else closeAndFocus();
-    function focusInput() {
+    // 겹쳐 열린 원어 시트·사전 상세·액션 시트·역본비교를 한번에 닫고 검색창으로 간다
+    if (n && n.navClose) {
+      if (n.navHas && n.navHas('vact')) n.navClose('vact');
+      else if (n.navHas && n.navHas('vsheet')) n.navClose('vsheet');
+      else if (n.navHas && n.navHas('sdetail')) n.navClose('sdetail');
+    }
+    setTimeout(function () {
       var el = $('#bibQ'); if (!el) return;
       try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
-      el.focus();
-    }
+      try { el.focus(); } catch (e2) {}
+    }, 170);
   }
 
   // ══════════ 북마크 패널 ══════════
@@ -734,7 +942,7 @@
         $('#bibBmPanel').hidden = true;
         B.book = code; B.ch = ch; LSset('bib.book', code); LSset('bib.ch', ch);
         renderBar();
-        loadBook(code).then(function () { renderAll(); flashVerse(v); openVerse(code, ch, v); });
+        loadBook(code).then(function () { renderAll(); flashVerse(v); openAct(code, ch, v); });
       };
     });
   }
@@ -811,6 +1019,35 @@
       openDetail(sid);
     };
 
+    // 하단 액션 시트 (v20)
+    $('#bibActBack').onclick = function () { closeAct(); };
+    $('#actCancel').onclick = function () { closeAct(); };
+    $$('#actHl .hldot').forEach(function (bt) {
+      bt.onclick = function () { if (ACT.code) setHighlight(ACT.code, ACT.ch, ACT.v, bt.dataset.c || ''); };
+    });
+    $('#actBm').onclick = function () {
+      if (!ACT.open) return;
+      toggleBm(ACT.code, ACT.ch, ACT.v);
+      if (B.book === ACT.code && B.ch === ACT.ch && !B.q.trim()) renderVerses();
+      paintAct();
+    };
+    $('#actCopy').onclick = function () { if (ACT.open) copyText(verseCopyPlainText(ACT.code, ACT.ch, ACT.v)); };
+    $('#actNote').onclick = openNoteDialog;
+    $('#actCmp').onclick = openCmp;
+    $('#actStrong').onclick = function () { if (ACT.open) openVerse(ACT.code, ACT.ch, ACT.v); };
+
+    // 노트 팝업
+    $('#noteSave').onclick = function () { saveNote(false); };
+    $('#noteDel').onclick = function () { saveNote(true); };
+    $('#noteCancel').onclick = function () { navCloseLayer('vnote'); };
+    $('#bibNote').onclick = function (e) { if (e.target === this) navCloseLayer('vnote'); };
+
+    // 역본비교 시트
+    $('#cmpClose').onclick = function () { navCloseLayer('vcmp'); };
+    $('#cmpCloseB').onclick = function () { navCloseLayer('vcmp'); };
+    $('#cmpCopy').onclick = function () { copyText(cmpCopyText()); };
+    $('#bibCmp').onclick = function (e) { if (e.target === this) navCloseLayer('vcmp'); };
+
     // 사전 상세
     $('#sdClose').onclick = function () { navCloseLayer('sdetail'); };
     $('#sdSearch').onclick = focusSearchFromOverlay;
@@ -819,16 +1056,25 @@
   S.Bible = {
     open: open,
     openVerse: openVerse,
+    openAct: openAct,
+    openCompare: openCmp,
+    closeAct: closeAct,
     openToc: tocOpen,
     openDetail: openDetail,
     search: function (q) { if (q != null) { $('#bibQ').value = q; B.q = q; $('#bibQX').hidden = !q; } renderSearchUI(); },
     goto: function (book, ch, v) { tocJumpBook(book, ch, v); },
     _forceCloseToc: function () { forceClose('biptoc'); },
+    _forceCloseAct: function () { forceClose('vact'); },
+    _forceCloseNote: function () { forceClose('vnote'); },
+    _forceCloseCmp: function () { forceClose('vcmp'); },
     _forceCloseSheet: function () { forceClose('vsheet'); },
     _forceCloseDetail: function () { forceClose('sdetail'); },
     state: function () {
       return { book: B.book, ch: B.ch, ver: effVer(), gkj: B.gkjState, strong: !!B.strong, morph: !!B.morph,
-        q: B.q, sheet: !$('#bibSheet').hidden, vs: VS.v, sel: VS.sel, detail: !$('#bibDetail').hidden, sd: SD.id,
+        q: B.q, act: !$('#bibAct').hidden, actV: ACT.v, actTitle: $('#actTitle') ? $('#actTitle').textContent : '',
+        cmp: !$('#bibCmp').hidden, noteDlg: !$('#bibNote').hidden,
+        hl: Object.keys(B.hl).length, notes: Object.keys(B.notes).length,
+        sheet: !$('#bibSheet').hidden, vs: VS.v, sel: VS.sel, detail: !$('#bibDetail').hidden, sd: SD.id,
         toc: !$('#bibToc').hidden, bm: Object.keys(B.bm).length };
     },
     _LS: B
@@ -838,7 +1084,7 @@
     if (!bookOf(book)) return;
     B.book = book; B.ch = ch || 1; LSset('bib.book', book); LSset('bib.ch', B.ch);
     renderBar();
-    loadBook(book).then(function () { renderAll(); if (v) { flashVerse(v); openVerse(book, B.ch, v); } });
+    loadBook(book).then(function () { renderAll(); if (v) { flashVerse(v); openAct(book, B.ch, v); } });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);

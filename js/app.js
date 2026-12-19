@@ -92,6 +92,9 @@
     else if(layer === 'srcpdf') hideSrcModal();
     else if(layer === 'viewer') $('#viewer').hidden = true;
     else if(layer === 'biptoc') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseToc(); }
+    else if(layer === 'vact') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseAct(); }
+    else if(layer === 'vnote') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseNote(); }
+    else if(layer === 'vcmp') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseCmp(); }
     else if(layer === 'vsheet') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseSheet(); }
     else if(layer === 'sdetail') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseDetail(); }
     else if(layer === 'tab') showTab('lib', true);
@@ -1249,7 +1252,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-19.1';
+  window.__APP_BUILD = '2026-12-19.2';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){
