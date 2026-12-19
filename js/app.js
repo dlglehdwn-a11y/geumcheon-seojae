@@ -99,6 +99,7 @@
     else if(layer === 'sdetail') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseDetail(); }
     else if(layer === 'vtools') { if(window.SEOJAE && SEOJAE.Bible && SEOJAE.Bible._forceCloseTools) SEOJAE.Bible._forceCloseTools(); }
     else if(layer === 'tab') showTab('lib', true);
+    updateToTop();
   }
   function navCloseTo(depth){
     while(NAV.stack.length > depth) navApply(NAV.stack.pop());
@@ -158,6 +159,7 @@
     Object.keys(TABS).forEach(function(x){ $(TABS[x]).hidden = (x!==k); });
     $$('.tab').forEach(function(b){ b.classList.toggle('is-on', b.dataset.tab===k); });
     window.scrollTo(0,0);
+    updateToTop();
     if(k==='bible' && window.SEOJAE && SEOJAE.Bible) { try { SEOJAE.Bible.open(); } catch(e){} }
     if(silent) return;
     // 다른 탭으로 이동도 히스토리에 쌓아 두어, 폰 뒤로가기로 첫 탭(디지털 서재)에 돌아오게 한다
@@ -166,6 +168,24 @@
     else if(k === 'lib' && has) navClose('tab');
   }
   $$('.tab').forEach(function(b){ b.onclick = function(){ showTab(b.dataset.tab); }; });
+
+  // ── 오른쪽 아래 최상단 이동 버튼 (v32) ──
+  function updateToTop(){
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var rd = $('#reader'), b = $('#toTop');
+    if(b) b.classList.toggle('show', y > 260 && (!rd || rd.hidden));
+    var rb = $('#rdBody'), rdt = $('#rdTop');
+    if(rdt) rdt.classList.toggle('show', !!(rd && !rd.hidden && rb && rb.scrollTop > 260));
+    var sm = $('#srcModal'), sb = $('#srcBody'), sbt = $('#srcTop');
+    if(sbt) sbt.classList.toggle('show', !!(sm && !sm.hidden && sb && sb.scrollTop > 260));
+  }
+  window.addEventListener('scroll', updateToTop, {passive:true});
+  window.addEventListener('resize', updateToTop);
+  if($('#toTop')) $('#toTop').onclick = function(){ window.scrollTo({top:0, behavior:'smooth'}); };
+  if($('#rdTop')) $('#rdTop').onclick = function(){ var rb = $('#rdBody'); if(rb) rb.scrollTo({top:0, behavior:'smooth'}); };
+  if($('#rdBody')) $('#rdBody').addEventListener('scroll', updateToTop, {passive:true});
+  if($('#srcTop')) $('#srcTop').onclick = function(){ var sb = $('#srcBody'); if(sb) sb.scrollTo({top:0, behavior:'smooth'}); };
+  if($('#srcBody')) $('#srcBody').addEventListener('scroll', updateToTop, {passive:true});
 
   // ══════════ 서재 (v22 — 주석·전집 시리즈 자동 묶음 · 대분류 탭 + 시리즈 콤보박스 + 접기 카드) ══════════
   // 986권을 한 줄로 늘어놓지 않고, 목록의 분류(f)·제목(t)을 읽어 시리즈별로 묶는다.
@@ -626,6 +646,7 @@
     R.id = id; R.idx = startIdx || 0; R.pages = {}; R.nums = []; R.total = 0; R.pdfId = '';
     closeToc();
     $('#reader').hidden = false;
+    updateToTop();
     navPush('reader');
     $('#rdTitle').textContent = '여는 중…'; $('#rdSub').textContent='';
     $('#rdBody').innerHTML = '<div class="ld" style="text-align:center;padding:40px 0;color:var(--ink3)">책을 불러오는 중…</div>';
@@ -776,6 +797,7 @@
     var sl = $('#rdSrcLink'); if(sl) sl.onclick = function(){ openSource(); };
     $$('#rdBody .orig-broken').forEach(function(el){ el.onclick = function(){ openSource(); }; });
     $('#rdBody').scrollTop = 0;
+    updateToTop();
     var chips = '';
     for(var i=R.idx-2; i<=R.idx+2; i++){
       if(i<0 || i>=R.total) { chips += '<button disabled style="opacity:.25">·</button>'; continue; }
@@ -1009,6 +1031,7 @@
     SRC.page = SRC.numPages ? Math.min(Math.max(1, want), SRC.numPages) : Math.max(1, want);
     SRC.zoom = 1; SRC.renderTask = null; SRC.lastW = 0;
     $('#srcModal').hidden = false;
+    updateToTop();
     navPush('srcpdf');
     $('#srcTitle').textContent = SRC.title + ' · 원본';
     var inp = $('#srcPageInput'); inp.value = SRC.page; inp.max = SRC.numPages || '';
@@ -1128,6 +1151,7 @@
         SRC.renderTask = null;
         srcMsg('none');
         $('#srcBody').scrollTop = 0;
+        updateToTop();
         $('#srcSub').textContent = 'p.' + n + ' / ' + SRC.numPages;
       }).catch(function(err){
         if(err && err.name === 'RenderingCancelledException') return;
@@ -1281,7 +1305,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-20.31';
+  window.__APP_BUILD = '2026-12-20.32';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){

@@ -690,6 +690,16 @@
   .chnav-btn .lab b{font-size:13px;font-weight:700;letter-spacing:-.25px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .chnav-btn:disabled{opacity:.38;cursor:default;box-shadow:none}
   .chnav-btn:disabled .ar{color:var(--ink3)}
+
+  /* ══════ v32 오른쪽 아래 최상단 이동 버튼 ══════ */
+  .toTop{position:fixed;right:max(14px,calc((100vw - 1080px) / 2));bottom:calc(82px + env(safe-area-inset-bottom));z-index:90;
+    width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);
+    box-shadow:var(--shadow),0 2px 6px rgba(0,0,0,.12);display:grid;place-items:center;padding:0;cursor:pointer;
+    opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .18s,transform .18s,visibility .18s}
+  .toTop.show{opacity:1;visibility:visible;transform:none}
+  .toTop:active{transform:scale(.94)}
+  .toTop svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .toTop.rd-top,.toTop.src-top{z-index:6;bottom:calc(76px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -988,6 +998,7 @@
     <button class="st" data-step="1">›</button>
     <button class="st" data-step="5">+5»</button>
   </footer>
+  <button type="button" class="toTop rd-top" id="rdTop" aria-label="맨 위로" title="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg></button>
 </div>
 
 <!-- ══ 원본 PDF 뷰어 ══ -->
@@ -1009,6 +1020,7 @@
     <div class="src-jump">p. <input id="srcPageInput" type="number" min="1" inputmode="numeric"> / <span id="srcPageTotal">—</span></div>
     <button class="st" id="srcNext">다음 쪽 ›</button>
   </footer>
+  <button type="button" class="toTop src-top" id="srcTop" aria-label="맨 위로" title="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg></button>
 </div>
 
 <!-- ══ 목차 서랍 ══ -->
@@ -1054,15 +1066,17 @@
   </aside>
 </div>
 
+<button type="button" class="toTop" id="toTop" aria-label="맨 위로" title="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+
 <div class="toast" id="toast"></div>
 
 
-<script src="./config.js?v=31"></script>
-<script src="./js/auth.js?v=31"></script>
-<script src="./js/data.js?v=31"></script>
-<script src="./js/bible.js?v=31"></script>
-<script src="./js/bible-tools.js?v=31"></script>
-<script src="./js/app.js?v=31"></script>
+<script src="./config.js?v=32"></script>
+<script src="./js/auth.js?v=32"></script>
+<script src="./js/data.js?v=32"></script>
+<script src="./js/bible.js?v=32"></script>
+<script src="./js/bible-tools.js?v=32"></script>
+<script src="./js/app.js?v=32"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
