@@ -1,6 +1,7 @@
-/* 금천 사역서재 — 드라이브 자료층
- * 서재 목록·책 본문·성경 본문은 오직 로그인한 구글 계정의 드라이브 REST API로만 받는다.
+/* 교회 사역 서재 — 드라이브 자료층
+ * 서재 목록·책 본문은 오직 로그인한 구글 계정의 드라이브 REST API로만 받는다.
  * 저장소(공개 코드)에는 목록도, 파일 ID도, 키도 두지 않는다 — 이름으로 찾아 쓴다.
+ * (v35: 성경 본문 5종 로딩은 독립 앱 「나의성경」으로 옮겼다)
  */
 (function () {
   'use strict';
@@ -139,30 +140,6 @@
     return settingsP;
   }
 
-  /** 드라이브 비공개 성경(개역개정·표준새번역·현대어성경) — 사역서재_찾기/웹앱/ 폴더.
-   *  설정 파일(사역서재_설정.json)의 ID(예: bibleKrvId·bibleModernId·bibleRnksvId)가 있으면 그 ID로 바로 받고,
-   *  없거나 낡았으면 이름(개역개정.json…)으로 찾는다. 본문은 저장소에 절대 넣지 않는다. */
-  function bibleFile(settingsIdKey, fileName) {
-    function byId(id) {
-      return drive('/files/' + encodeURIComponent(id), { alt: 'media', supportsAllDrives: true })
-        .then(function (r) { return r.text(); });
-    }
-    return appSettings().then(function (st) {
-      if (st && st[settingsIdKey]) {
-        return byId(st[settingsIdKey]).catch(function (e) {
-          if (e && (e.code === 'AUTH' || e.code === 'ACCOUNT')) throw e;
-          delete ids[fileName]; LSset(ID_KEY, ids);
-          return getText(fileName, true);
-        });
-      }
-      return getText(fileName);
-    }).then(function (t) { return JSON.parse(t); });
-  }
-  function bibleKrv() { return bibleFile('bibleKrvId', CONF.FILES.bibleKrv); }
-  function bibleModern() { return bibleFile('bibleModernId', CONF.FILES.bibleModern); }
-  function bibleRnksv() { return bibleFile('bibleRnksvId', CONF.FILES.bibleRnksv); }
-  function bibleKlb() { return bibleFile('bibleKlbId', CONF.FILES.bibleKlb); }
-  function bibleKb() { return bibleFile('bibleKbId', CONF.FILES.bibleKb); }
 
   // ── 책 본문 ────────────────────────────────────────────────
   var PAGE_RE = /---\s*\[p\.(\d+)\]\s*---/g;
@@ -316,20 +293,13 @@
     },
 
     pdfInfo: pdfInfo,
-    pdfRange: pdfRange,
-
-    bibleKrv: function () { return bibleKrv(); },
-    bibleModern: function () { return bibleModern(); },
-    bibleRnksv: function () { return bibleRnksv(); },
-    bibleKlb: function () { return bibleKlb(); },
-    bibleKb: function () { return bibleKb(); }
+    pdfRange: pdfRange
   };
 
   S.API = API;
   S.Data = {
     books: books, bookPages: bookPages, bookMeta: bookMeta,
     checklist: checklistText, appSettings: appSettings, findId: findId, getText: getText,
-    pdfInfo: pdfInfo, pdfRange: pdfRange, bibleKrv: bibleKrv,
-    bibleModern: bibleModern, bibleRnksv: bibleRnksv, bibleKlb: bibleKlb, bibleKb: bibleKb
+    pdfInfo: pdfInfo, pdfRange: pdfRange
   };
 })();

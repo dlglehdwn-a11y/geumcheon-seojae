@@ -1,6 +1,7 @@
-/* 금천 사역서재 — 공개 설정
+/* 교회 사역 서재 — 공개 설정
  * 여기에는 비밀값을 두지 않는다. API 키·드라이브 파일 ID·서재 목록은 모두
  * 동주 님 구글 계정으로 로그인한 뒤 드라이브 API로만 주고받는다.
+ * (v35: 성경·원어 기능은 독립 앱 「나의성경」 https://dlglehdwn-a11y.github.io/my-bible/ 로 분리)
  */
 window.SEOJAE_CONF = {
   // Google OAuth 2.0 웹 클라이언트 (승인된 JavaScript 원본: 이 사이트의 주소)
@@ -16,11 +17,6 @@ window.SEOJAE_CONF = {
   FILES: {
     books: '사역서재_목록.json',
     checklist: '설교_세부_체크리스트.md',
-    settings: '사역서재_설정.json',   // 동주 님 드라이브 비공개 파일
-    bibleKrv: '개역개정.json',      // 개역개정 성경(비공개 드라이브 파일, 이름 또는 설정 파일의 bibleKrvId로 찾는다)
-    bibleModern: '현대어성경.json',   // 현대어성경(비공개 — 설정의 bibleModernId 또는 이름으로 찾는다)
-    bibleRnksv: '표준새번역.json',    // 표준새번역(비공개 — 설정의 bibleRnksvId 또는 이름으로 찾는다)
-    bibleKlb: '현대인의성경.json',   // 현대인의성경 KLB(비공개 — 설정의 bibleKlbId 또는 이름으로 찾는다)
-    bibleKb: '우리말성경.json'       // 우리말성경 KB(비공개 — 설정의 bibleKbId 또는 이름으로 찾는다)
+    settings: '사역서재_설정.json'   // 동주 님 드라이브 비공개 파일
   }
 };

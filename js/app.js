@@ -90,15 +90,6 @@
     else if(layer === 'find') $('#rdFind').hidden = true;
     else if(layer === 'reader'){ $('#tocBack').hidden = true; $('#rdFind').hidden = true; $('#reader').hidden = true; srcDestroyDoc(); }
     else if(layer === 'srcpdf') hideSrcModal();
-    else if(layer === 'biptoc') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseToc(); }
-    else if(layer === 'vact') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseAct(); }
-    else if(layer === 'vnote') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseNote(); }
-    else if(layer === 'vcmp') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseCmp(); }
-    else if(layer === 'vver') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseVer(); }
-    else if(layer === 'vsheet') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseSheet(); }
-    else if(layer === 'sdetail') { if(window.SEOJAE && SEOJAE.Bible) SEOJAE.Bible._forceCloseDetail(); }
-    else if(layer === 'vtools') { if(window.SEOJAE && SEOJAE.Bible && SEOJAE.Bible._forceCloseTools) SEOJAE.Bible._forceCloseTools(); }
-    else if(layer === 'tab') showTab('lib', true);
     updateToTop();
   }
   function navCloseTo(depth){
@@ -153,21 +144,6 @@
   };
   applyTheme();
 
-  // ── 탭 ──
-  var TABS = { lib: '#pane-lib', bible: '#pane-bible' };
-  function showTab(k, silent){
-    Object.keys(TABS).forEach(function(x){ $(TABS[x]).hidden = (x!==k); });
-    $$('.tab').forEach(function(b){ b.classList.toggle('is-on', b.dataset.tab===k); });
-    window.scrollTo(0,0);
-    updateToTop();
-    if(k==='bible' && window.SEOJAE && SEOJAE.Bible) { try { SEOJAE.Bible.open(); } catch(e){} }
-    if(silent) return;
-    // 다른 탭으로 이동도 히스토리에 쌓아 두어, 폰 뒤로가기로 첫 탭(디지털 서재)에 돌아오게 한다
-    var has = NAV.stack.indexOf('tab') >= 0;
-    if(k !== 'lib' && !has) navPush('tab');
-    else if(k === 'lib' && has) navClose('tab');
-  }
-  $$('.tab').forEach(function(b){ b.onclick = function(){ showTab(b.dataset.tab); }; });
 
   // ── 오른쪽 아래 최상단 이동 버튼 (v32) ──
   function updateToTop(){
@@ -1250,7 +1226,7 @@
   };
 
   // ══════════ 시작 ══════════
-  window.__seojae = { open: openBook, tab: showTab,
+  window.__seojae = { open: openBook,
                       toc: openToc, tocClose: closeToc, tocJump: tocJump, goto: gotoIdx,
                       navPush: navPush, navClose: navClose, navHas: function(l){ return NAV.stack.indexOf(l) >= 0; },
                       find: function(){ $('#rdFindBtn').onclick(); },
@@ -1306,7 +1282,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-20.34';
+  window.__APP_BUILD = '2026-12-20.35';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){
