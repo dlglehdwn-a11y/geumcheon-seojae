@@ -9,7 +9,8 @@
  * - activate: 옛 판 캐시를 지우고 clients.claim()으로 열린 화면을 즉시 넘겨받는다.
  * - index.html: controllerchange가 오면 한 번 새로고침해 새 판을 바로 보여 준다.
  */
-const VERSION = 'seojae-v32';
+const VERSION = 'seojae-v33';
+// v33 (2026-12-20): 디지털 서재 목록에서 찬양·악보 자료(14권) 제외 (찬양 서재로 완전 분리)
 // v32 (2026-12-20): 오른쪽 아래 최상단 이동(↑) 버튼 — 메인·리더 스크롤 시 표시
 // v31 (2026-12-20): 성경 기능 모음 바텀시트(8기능) · 이전/다음 장 바 · 좌우 스와이프
 // v30 (2026-12-20): 🎵 찬양 서재 탭 제거 — 📚 디지털 서재 · 📖 성경·원어 2개 탭
@@ -17,12 +18,12 @@ const VERSION = 'seojae-v32';
 const SHELL = [
   './',
   './index.html',
-  './config.js?v=32',
-  './js/auth.js?v=32',
-  './js/data.js?v=32',
-  './js/bible.js?v=32',
-  './js/bible-tools.js?v=32',
-  './js/app.js?v=32',
+  './config.js?v=33',
+  './js/auth.js?v=33',
+  './js/data.js?v=33',
+  './js/bible.js?v=33',
+  './js/bible-tools.js?v=33',
+  './js/app.js?v=33',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',

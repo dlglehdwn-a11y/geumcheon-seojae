@@ -1278,9 +1278,10 @@
       var m = libBookMatch(b.t);
       b._bk = m ? m.bk : 999; b._vol = m ? libVolOf(b.t, m) : 0;
       return b;
-    });
+    }).filter(function(b){ return b.f !== '찬양'; });
     libInitCat(); buildLibIndex(); B.ready = true;
-    $('#hdSub').textContent = r.count.toLocaleString()+'권 · '+r.pages.toLocaleString()+'쪽';
+    var totalPages = B.all.reduce(function(s,b){ return s + (b.p||0); }, 0);
+    $('#hdSub').textContent = B.all.length.toLocaleString()+'권 · '+totalPages.toLocaleString()+'쪽';
     $('#libSort').value = B.sort;
     renderLibChips(); renderLibSelect(); renderLib();
   }).catch(function(e){
@@ -1305,7 +1306,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-20.32';
+  window.__APP_BUILD = '2026-12-20.33';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){
