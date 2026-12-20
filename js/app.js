@@ -373,7 +373,7 @@
 
   function libInitCat(){
     var saved = LS.get('libcat', '');
-    var ok = (saved === 'all') || LIBCATS.some(function(c){ return c.k === saved; });
+    var ok = (saved === 'all') || LIBCATS.some(function(c){ return c.k === saved && B.cats[c.k] && B.cats[c.k].count > 0; });
     B.cat = ok ? saved : 'commentary';
   }
   function buildLibIndex(){
@@ -1278,8 +1278,8 @@
       var m = libBookMatch(b.t);
       b._bk = m ? m.bk : 999; b._vol = m ? libVolOf(b.t, m) : 0;
       return b;
-    }).filter(function(b){ return b.f !== '찬양'; });
-    libInitCat(); buildLibIndex(); B.ready = true;
+    }).filter(function(b){ return b.f !== '찬양' && b.f !== '만화'; });
+    buildLibIndex(); libInitCat(); B.ready = true;
     var totalPages = B.all.reduce(function(s,b){ return s + (b.p||0); }, 0);
     $('#hdSub').textContent = B.all.length.toLocaleString()+'권 · '+totalPages.toLocaleString()+'쪽';
     $('#libSort').value = B.sort;
@@ -1306,7 +1306,7 @@
     if(e && e.message) console.warn(e.message);
   });
 
-  window.__APP_BUILD = '2026-12-20.33';
+  window.__APP_BUILD = '2026-12-20.34';
 
   // 설치된 PWA를 열자마자 백그라운드에서 새 판을 확인해 자동 갱신한다 (v12)
   (function checkForAppUpdate(){
